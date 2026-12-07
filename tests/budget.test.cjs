@@ -73,7 +73,7 @@ test('編集途中の予算と、別の月に同時に書かれた変更をそ�
   await app.settle();
   const history = app.control.records.settings.get('main').budgetHistory;
   assert.deepEqual(history['2027-01'], otherPolicy);
-  assert.deepEqual(history['2026-12'], { budget: 42000, leftoverMode: 'carry' });
+  assert.deepEqual(history['2026-12'], { budget: 42000, leftoverMode: 'carry', ratio: { wataru: 1, yuna: 1 } });
 });
 
 test('当月の未確定残額を未来月へ二重に繰り越さない', async () => {
