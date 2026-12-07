@@ -905,7 +905,7 @@ service cloud.firestore {
             <div class="amount-wrap"><span class="yen">¥</span><input type="text" id="set-budget" inputmode="numeric" placeholder="80000" /></div>
           </div>
           <fieldset class="field ratio-field">
-            <legend>月の目標金額の負担比</legend>
+            <legend>予算と月末精算の負担比</legend>
             <div class="split-cols">
               <div><label for="set-ratio-wataru">わたる</label><input type="text" id="set-ratio-wataru" inputmode="numeric" /></div>
               <div><label for="set-ratio-yuna">ゆな</label><input type="text" id="set-ratio-yuna" inputmode="numeric" /></div>
@@ -1714,20 +1714,26 @@ service cloud.firestore {
           burden.yuna += b.yuna;
         });
         var bmax = Math.max(burden.wataru, burden.yuna, 1);
-        var diff = burden.wataru - burden.yuna;
         var settle = '';
         if (total > 0) {
-          var transfer = Math.floor(Math.abs(diff) / 2);
-          if (!transfer) settle = '<div class="settle">二人の負担はほぼ半分ずつで、精算は不要です。</div>';
-          else {
-            var direction = diff > 0 ? '<b>ゆな</b> が <b>わたる</b>' : '<b>わたる</b> が <b>ゆな</b>';
-            var result = total % 2 === 0 ? '半分ずつになります。' : '負担の差が1円になります。';
-            settle = '<div class="settle">' + direction + ' に <b>' + yen(transfer) + '</b> 払うと' + result + '</div>';
+          if (Number.isSafeInteger(total) && Number.isSafeInteger(burden.wataru) && Number.isSafeInteger(burden.yuna)) {
+            var ratio = policyForMonth(state.budgetPolicies, key).ratio;
+            var target = splitByRatio(total, ratio);
+            var overpaid = burden.wataru - target.wataru;
+            var payment = '精算は不要です。';
+            if (overpaid) {
+              var direction = overpaid > 0 ? '<b>ゆな</b> が <b>わたる</b>' : '<b>わたる</b> が <b>ゆな</b>';
+              payment = direction + ' に <b>' + yen(Math.abs(overpaid)) + '</b> 支払います。';
+            }
+            settle = '<div class="settle"><b>精算後の負担（' + ratio.wataru + '：' + ratio.yuna + '）</b><br>'
+              + 'わたる ' + yen(target.wataru) + ' ／ ゆな ' + yen(target.yuna) + '<br>' + payment + '</div>';
+          } else {
+            settle = '<div class="settle">支払額を1円単位で正確に集計できないため、精算額を表示できません。</div>';
           }
         }
         $('burden-area').innerHTML =
           burdenRow('wataru') + burdenRow('yuna') +
-          '<p class="small">均等割りで余る1円は、わたるの負担に含めます。</p>' + settle;
+          settle;
         function burdenRow(id) {
           var person = whoById(id);
           return '<div class="burden-row"><div class="burden-head"><span>' + person.name + '</span><b>' + yen(burden[id]) + '</b></div>'

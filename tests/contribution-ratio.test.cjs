@@ -90,3 +90,58 @@ test('円未満は最も近い円に丸め、ちょうど半円ならわたる�
     assert.equal(share.yuna, amount - expected);
   }
 });
+
+function settlementText(app) {
+  const result = app.byId('burden-area').innerHTML.match(/<div class="settle">([\s\S]*?)<\/div>/);
+  assert.ok(result, '対象月の精算案内が表示される');
+  return result[1].replace(/<[^>]+>/g, '');
+}
+
+test('月ごとの実支出から負担目標を計算し、立替額に応じて精算の向きを入れ替える', async () => {
+  const expenses = {
+    nov: { date: '2026-11-10', amount: 1000, category: 'food', payer: 'yuna' },
+    dec: { date: '2026-12-10', amount: 30000, category: 'food', payer: 'wataru' },
+    jan: { date: '2027-01-10', amount: 1002, category: 'food', payer: 'split', splitMode: 'equal' }
+  };
+  const app = await startApp({ records: {
+    expenses,
+    settings: { main: { budgetHistory: {
+      '2026-11': { budget: 80000, leftoverMode: 'carry' },
+      '2026-12': { budget: 80000, leftoverMode: 'carry', ratio: { wataru: 2, yuna: 1 } },
+      '2027-01': { budget: 80000, leftoverMode: 'save', ratio: { wataru: 3, yuna: 1 } }
+    } } }
+  } });
+  app.tab('analysis');
+  let text = settlementText(app);
+  assert.match(text, /わたる[^¥]*¥20,000.*ゆな[^¥]*¥10,000/);
+  assert.match(text, /ゆな\s*が\s*わたる\s*に\s*¥10,000/);
+  app.byId('next-month').click();
+  text = settlementText(app);
+  assert.match(text, /わたる[^¥]*¥752.*ゆな[^¥]*¥250/);
+  assert.match(text, /わたる\s*が\s*ゆな\s*に\s*¥251/);
+  app.byId('prev-month').click();
+  app.byId('prev-month').click();
+  text = settlementText(app);
+  assert.match(text, /わたる[^¥]*¥500.*ゆな[^¥]*¥500/);
+  assert.match(text, /わたる\s*が\s*ゆな\s*に\s*¥500/);
+  assert.deepEqual(Object.fromEntries(app.control.records.expenses), expenses);
+  assert.equal(app.control.writes.length, 0);
+});
+
+test('金額指定の割り勘がその月の比率を満たせば、奇数円でも精算は不要', async () => {
+  const expense = {
+    date: '2026-12-09', amount: 1001, category: 'food', payer: 'split',
+    splitMode: 'amount', splitAmtWataru: 667, splitAmtYuna: 334
+  };
+  const app = await startApp({ records: {
+    expenses: { actual: expense },
+    settings: { main: { budgetHistory: {
+      '2026-11': { budget: 60000, leftoverMode: 'save', ratio: { wataru: 2, yuna: 1 } }
+    } } }
+  } });
+  app.tab('analysis');
+  const text = settlementText(app);
+  assert.match(text, /わたる[^¥]*¥667.*ゆな[^¥]*¥334/);
+  assert.match(text, /精算は不要/);
+  assert.deepEqual(app.control.records.expenses.get('actual'), expense);
+});
