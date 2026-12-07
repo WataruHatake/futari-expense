@@ -55,13 +55,15 @@ test('従来の個人払いと金額指定は元の負担額を維持する', as
   }
 });
 
-test('1円差の割り勘で不要な精算を案内しない', async () => {
+test('均等割りで生じた1円差は次回の支出をゆなが1円分負担すると解消する', async () => {
   const app = await startApp();
   app.evaluate("state.expenses=[{date:state.viewMonth+'-07',amount:1001,payer:'split',category:'food'}]; renderAnalysis()");
   const html = app.byId('burden-area').innerHTML;
   assert.match(html, /¥501/);
   assert.match(html, /¥500/);
-  assert.match(html, /精算は不要/);
+  const guidance = html.replace(/<[^>]+>/g, '');
+  assert.match(guidance, /ゆなが今後の支出をあと1円分負担すると、目標比になります/);
+  assert.doesNotMatch(guidance, /精算|送金/);
 });
 
 test('割合・負担額の入力エラーでは下書きを保ち、有効な値だけを補完する', async () => {

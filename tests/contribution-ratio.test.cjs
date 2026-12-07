@@ -91,13 +91,15 @@ test('円未満は最も近い円に丸め、ちょうど半円ならわたる�
   }
 });
 
-function settlementText(app) {
-  const result = app.byId('burden-area').innerHTML.match(/<div class="settle">([\s\S]*?)<\/div>/);
-  assert.ok(result, '対象月の精算案内が表示される');
-  return result[1].replace(/<[^>]+>/g, '');
+function guideText(app) {
+  const result = app.byId('burden-area').innerHTML.match(/<div class="contribution-guide">([\s\S]*?)<\/div>/);
+  assert.ok(result, '対象月の追加負担の目安が表示される');
+  const text = result[1].replace(/<[^>]+>/g, '');
+  assert.doesNotMatch(text, /精算|送金/);
+  return text;
 }
 
-test('月ごとの実支出から負担目標を計算し、立替額に応じて精算の向きを入れ替える', async () => {
+test('選択月の実支出と負担比から、どちらが次の支出をいくら負担するか案内する', async () => {
   const expenses = {
     nov: { date: '2026-11-10', amount: 1000, category: 'food', payer: 'yuna' },
     dec: { date: '2026-12-10', amount: 30000, category: 'food', payer: 'wataru' },
@@ -112,36 +114,38 @@ test('月ごとの実支出から負担目標を計算し、立替額に応じ�
     } } }
   } });
   app.tab('analysis');
-  let text = settlementText(app);
-  assert.match(text, /わたる[^¥]*¥20,000.*ゆな[^¥]*¥10,000/);
-  assert.match(text, /ゆな\s*が\s*わたる\s*に\s*¥10,000/);
+  assert.match(guideText(app), /ゆなが今後の支出をあと15,000円分負担すると、目標比になります/);
   app.byId('next-month').click();
-  text = settlementText(app);
-  assert.match(text, /わたる[^¥]*¥752.*ゆな[^¥]*¥250/);
-  assert.match(text, /わたる\s*が\s*ゆな\s*に\s*¥251/);
+  assert.match(guideText(app), /わたるが今後の支出をあと1,002円分負担すると、目標比になります/);
   app.byId('prev-month').click();
   app.byId('prev-month').click();
-  text = settlementText(app);
-  assert.match(text, /わたる[^¥]*¥500.*ゆな[^¥]*¥500/);
-  assert.match(text, /わたる\s*が\s*ゆな\s*に\s*¥500/);
+  assert.match(guideText(app), /わたるが今後の支出をあと1,000円分負担すると、目標比になります/);
   assert.deepEqual(Object.fromEntries(app.control.records.expenses), expenses);
   assert.equal(app.control.writes.length, 0);
 });
 
-test('金額指定の割り勘がその月の比率を満たせば、奇数円でも精算は不要', async () => {
-  const expense = {
-    date: '2026-12-09', amount: 1001, category: 'food', payer: 'split',
-    splitMode: 'amount', splitAmtWataru: 667, splitAmtYuna: 334
-  };
-  const app = await startApp({ records: {
-    expenses: { actual: expense },
-    settings: { main: { budgetHistory: {
-      '2026-11': { budget: 60000, leftoverMode: 'save', ratio: { wataru: 2, yuna: 1 } }
-    } } }
-  } });
-  app.tab('analysis');
-  const text = settlementText(app);
-  assert.match(text, /わたる[^¥]*¥667.*ゆな[^¥]*¥334/);
-  assert.match(text, /精算は不要/);
-  assert.deepEqual(app.control.records.expenses.get('actual'), expense);
+test('円単位の近似、完全一致、追加の支出では到達できない比率を区別する', async () => {
+  const cases = [
+    { w: 30001, y: 0, ratio: [2, 1], expected: /ゆなが今後の支出をあと約15,001円分負担すると、目標比に近づきます/ },
+    { w: 1, y: 0, ratio: [3, 1], expected: /目標比までの追加負担は1円未満です/ },
+    { w: 666, y: 333, ratio: [2, 1], expected: /現在の負担は目標比どおりです/ },
+    { w: 0, y: 200, ratio: [1, 0], expected: /今後の支出だけでは目標比にできません/ },
+    { w: 0, y: 200, ratio: [0, 1], expected: /現在の負担は目標比どおりです/ }
+  ];
+  for (const { w, y, ratio, expected } of cases) {
+    const expense = {
+      date: '2026-12-10', amount: w + y, category: 'food', payer: 'split',
+      splitMode: 'amount', splitAmtWataru: w, splitAmtYuna: y
+    };
+    const app = await startApp({ records: {
+      expenses: { actual: expense },
+      settings: { main: { budgetHistory: {
+        '2026-11': { budget: 60000, leftoverMode: 'save', ratio: { wataru: ratio[0], yuna: ratio[1] } }
+      } } }
+    } });
+    app.tab('analysis');
+    assert.match(guideText(app), expected);
+    assert.deepEqual(app.control.records.expenses.get('actual'), expense);
+    assert.equal(app.control.writes.length, 0);
+  }
 });

@@ -596,7 +596,7 @@
       .burden-head b { font-size: 15px; }
       .bar-track { height: 12px; background: var(--green-wash); border-radius: 999px; overflow: hidden; }
       .bar-fill { height: 100%; border-radius: 999px; }
-      .settle { margin-top: 12px; font-size: 14px; background: var(--ok-bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+      .contribution-guide { margin-top: 12px; font-size: 14px; background: var(--ok-bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 
       /* ---------- forms / sheet ---------- */
       .backdrop {
@@ -905,7 +905,7 @@ service cloud.firestore {
             <div class="amount-wrap"><span class="yen">¥</span><input type="text" id="set-budget" inputmode="numeric" placeholder="80000" /></div>
           </div>
           <fieldset class="field ratio-field">
-            <legend>予算と月末精算の負担比</legend>
+            <legend>月の負担比（わたる：ゆな）</legend>
             <div class="split-cols">
               <div><label for="set-ratio-wataru">わたる</label><input type="text" id="set-ratio-wataru" inputmode="numeric" /></div>
               <div><label for="set-ratio-yuna">ゆな</label><input type="text" id="set-ratio-yuna" inputmode="numeric" /></div>
@@ -1335,6 +1335,26 @@ service cloud.firestore {
         var first = Number((BigInt(amount) * w + sum / 2n) / sum);
         return { wataru: first, yuna: amount - first };
       }
+      function nextContributionText(paid, ratio) {
+        if (!Number.isSafeInteger(paid.wataru) || !Number.isSafeInteger(paid.yuna) || paid.wataru < 0 || paid.yuna < 0) {
+          return '支払額を1円単位で集計できないため、目安を表示できません。';
+        }
+        if (!paid.wataru && !paid.yuna) return 'この月の支出はまだありません。';
+        var w = BigInt(ratio.wataru), y = BigInt(ratio.yuna);
+        var difference = BigInt(paid.wataru) * y - BigInt(paid.yuna) * w;
+        if (difference === 0n) return '現在の負担は目標比どおりです。';
+
+        // 多く負担した側の支払額を固定し、もう片方の今後の支出だけで差を埋める。
+        var person = difference > 0n ? 'ゆな' : 'わたる';
+        var divisor = difference > 0n ? w : y;
+        if (divisor === 0n) return '今後の支出だけでは目標比にできません。これからは' + person + 'が負担すると近づきます。';
+        var gap = difference > 0n ? difference : -difference;
+        var extra = (gap + divisor / 2n) / divisor;
+        if (extra === 0n) return '目標比までの追加負担は1円未満です。';
+        var exact = gap % divisor === 0n;
+        return person + 'が今後の支出をあと' + (exact ? '' : '約') + extra.toLocaleString('ja-JP')
+          + '円分負担すると、' + (exact ? '目標比になります。' : '目標比に近づきます。');
+      }
       function readBudgetPolicies(settings, expenses, currentMonth) {
         var validMonth = /^\d{4}-(0[1-9]|1[0-2])$/;
         var history = Object.assign({}, settings.budgetHistory);
@@ -1714,26 +1734,10 @@ service cloud.firestore {
           burden.yuna += b.yuna;
         });
         var bmax = Math.max(burden.wataru, burden.yuna, 1);
-        var settle = '';
-        if (total > 0) {
-          if (Number.isSafeInteger(total) && Number.isSafeInteger(burden.wataru) && Number.isSafeInteger(burden.yuna)) {
-            var ratio = policyForMonth(state.budgetPolicies, key).ratio;
-            var target = splitByRatio(total, ratio);
-            var overpaid = burden.wataru - target.wataru;
-            var payment = '精算は不要です。';
-            if (overpaid) {
-              var direction = overpaid > 0 ? '<b>ゆな</b> が <b>わたる</b>' : '<b>わたる</b> が <b>ゆな</b>';
-              payment = direction + ' に <b>' + yen(Math.abs(overpaid)) + '</b> 支払います。';
-            }
-            settle = '<div class="settle"><b>精算後の負担（' + ratio.wataru + '：' + ratio.yuna + '）</b><br>'
-              + 'わたる ' + yen(target.wataru) + ' ／ ゆな ' + yen(target.yuna) + '<br>' + payment + '</div>';
-          } else {
-            settle = '<div class="settle">支払額を1円単位で正確に集計できないため、精算額を表示できません。</div>';
-          }
-        }
-        $('burden-area').innerHTML =
-          burdenRow('wataru') + burdenRow('yuna') +
-          settle;
+        var ratio = policyForMonth(state.budgetPolicies, key).ratio;
+        $('burden-area').innerHTML = burdenRow('wataru') + burdenRow('yuna')
+          + '<div class="contribution-guide"><b>目標の負担比　わたる ' + ratio.wataru + '：ゆな ' + ratio.yuna + '</b><br>'
+          + nextContributionText(burden, ratio) + '</div>';
         function burdenRow(id) {
           var person = whoById(id);
           return '<div class="burden-row"><div class="burden-head"><span>' + person.name + '</span><b>' + yen(burden[id]) + '</b></div>'
