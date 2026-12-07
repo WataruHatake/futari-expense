@@ -626,6 +626,9 @@
         font-size: 16px;
       }
       .field textarea { min-height: 64px; resize: vertical; }
+      .plan-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .plan-dates input { min-width: 0; }
+      @media (max-width: 360px) { .plan-dates { grid-template-columns: 1fr; gap: 0; } }
       .amount-wrap { position: relative; }
       .amount-wrap .yen { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-weight: 700; }
       .amount-wrap input { padding-left: 30px !important; font-weight: 700; }
@@ -960,6 +963,12 @@ service cloud.firestore {
           <button type="button" class="btn btn-ghost btn-block" id="btn-reload-page">ページを再読み込み</button>
         </div>
         <div class="card">
+          <h2>分析用データ</h2>
+          <p class="sub">この端末に読み込み済みの支出・予定と仮予算・月別の予算設定を、全期間まとめてJSONで保存できます。</p>
+          <button type="button" class="btn btn-ghost btn-block" id="export-json" disabled>JSONをダウンロード</button>
+          <p class="small" id="export-status" role="status"></p>
+        </div>
+        <div class="card">
           <h2>アカウントと同期</h2>
           <div class="kv"><span class="k">接続状態</span><span class="v" id="set-conn">-</span></div>
           <div class="kv"><span class="k">ログイン中</span><span class="v" id="set-user">-</span></div>
@@ -1251,9 +1260,11 @@ service cloud.firestore {
           status.classList.remove('write-pending');
           pendingWrites.delete(button);
           $('btn-reload-page').disabled = pendingWrites.size > 0;
+          refreshExportButton();
         }
         pendingWrites.set(button, unlock);
         $('btn-reload-page').disabled = true;
+        refreshExportButton();
         locked.forEach(function (el) { el.disabled = true; });
         if (cancel) cancel.textContent = '閉じる（送信は継続）';
         status.classList.remove('write-error');
@@ -1285,6 +1296,7 @@ service cloud.firestore {
         pendingWrites.forEach(function (unlock) { unlock(); });
         closeSheet();
         $('settings-saved').textContent = '';
+        $('export-status').textContent = '';
       }
 
       /* ================= 集計 ================= */
@@ -1414,6 +1426,7 @@ service cloud.firestore {
           $(id).classList.toggle('hidden', id !== name);
         });
         $('fab').classList.toggle('hidden', name !== 'screen-app' || (state.tab !== 'expenses' && state.tab !== 'plans'));
+        refreshExportButton();
       }
       function renderAll() {
         if (!state.dataReady) return;
@@ -1544,13 +1557,29 @@ service cloud.firestore {
         });
       }
 
+      function planEndDate(p) { return p.endDate || p.date; }
+
       function planRowHTML(p) {
         var who = whoById(p.who);
-        var sub = (p.time ? p.time + ' ' : '') + (p.memo || '');
+        var end = planEndDate(p);
+        var info = [];
+        if (end !== p.date) {
+          var startYear = p.date.slice(0, 4), endYear = end.slice(0, 4);
+          var showYears = startYear !== endYear || startYear !== state.viewMonth.slice(0, 4);
+          var startLabel = (showYears ? startYear + '年' : '') + dateLabel(p.date);
+          var endLabel = (showYears ? endYear + '年' : '') + dateLabel(end);
+          info.push(startLabel + '〜' + endLabel + (p.time ? ' ・ 初日 ' + p.time : ''));
+        } else if (p.time) {
+          info.push(p.time);
+        }
+        if (Number.isSafeInteger(p.plannedBudget) && p.plannedBudget >= 0) {
+          info.push('仮予算 ' + yen(p.plannedBudget) + (end !== p.date ? '（期間合計）' : ''));
+        }
+        if (p.memo) info.push(p.memo);
         return '<button class="row" data-plan="' + esc(p.id) + '">'
           + '<span class="tag" data-person="' + who.id + '"><span class="dot" style="background:' + who.color + '"></span>' + esc(who.name) + '</span>'
           + '<span class="row-main"><span class="row-title">' + esc(p.title) + '</span>'
-          + (sub ? '<span class="row-sub">' + esc(sub) + '</span>' : '')
+          + info.map(function (line) { return '<span class="row-sub">' + esc(line) + '</span>'; }).join('')
           + '</span></button>';
       }
       function bindPlanRows(scope) {
@@ -1568,16 +1597,17 @@ service cloud.firestore {
         var key = state.viewMonth;
         var cur = currentMonthKey();
         var from = key + '-01';
-        var to = key === cur ? '9999-12-31' : addMonths(key, 1) + '-01';
         var list = state.plans.filter(function (p) {
-          return p.date >= from && p.date < to && (state.planFilter === 'all' || p.who === state.planFilter);
+          return planEndDate(p) >= from && (key === cur || monthKeyOf(p.date) <= key)
+            && (state.planFilter === 'all' || p.who === state.planFilter);
         });
         state.planListCount = list.length;
         var html = '', lastDate = null;
         list.forEach(function (p) {
-          if (p.date !== lastDate) {
-            lastDate = p.date;
-            html += '<div class="day-head"><span>' + dateLabel(p.date) + '</span></div>';
+          var visibleDate = p.date < from ? from : p.date;
+          if (visibleDate !== lastDate) {
+            lastDate = visibleDate;
+            html += '<div class="day-head"><span>' + dateLabel(visibleDate) + '</span></div>';
           }
           html += planRowHTML(p);
         });
@@ -1589,7 +1619,7 @@ service cloud.firestore {
 
       function plansOn(dstr) {
         return state.plans.filter(function (p) {
-          return p.date === dstr && (state.planFilter === 'all' || p.who === state.planFilter);
+          return p.date <= dstr && planEndDate(p) >= dstr && (state.planFilter === 'all' || p.who === state.planFilter);
         });
       }
 
@@ -1622,7 +1652,8 @@ service cloud.firestore {
           var chips = '';
           ps.slice(0, 3).forEach(function (p) {
             var who = whoById(p.who);
-            chips += '<span class="cal-chip" data-person="' + who.id + '" title="' + esc(who.name + '・' + p.title) + '" style="background:' + who.color + ';color:var(--person-' + who.id + '-ink)">' + esc((p.time ? p.time + ' ' : '') + p.title) + '</span>';
+            var time = c.date === p.date && p.time ? p.time + ' ' : '';
+            chips += '<span class="cal-chip" data-person="' + who.id + '" title="' + esc(who.name + '・' + p.title) + '" style="background:' + who.color + ';color:var(--person-' + who.id + '-ink)">' + esc(time + p.title) + '</span>';
           });
           if (ps.length > 3) chips += '<span class="cal-more">+' + (ps.length - 3) + '件</span>';
           var dowCls = idx % 7 === 0 ? ' sun' : idx % 7 === 6 ? ' sat' : '';
@@ -1796,6 +1827,72 @@ service cloud.firestore {
         $('set-user').textContent = state.mode === 'demo' ? 'デモ利用中' : (state.user ? (state.user.email || state.user.displayName || 'ログイン中') : '-');
         $('btn-logout').textContent = state.mode === 'demo' ? 'デモを終了して設定画面に戻る' : 'ログアウト';
       }
+
+      /* ================= 分析用JSON ================= */
+      function buildAnalysisExport() {
+        return {
+          schemaVersion: 1,
+          exportedAt: new Date().toISOString(),
+          source: state.mode === 'demo' ? 'demo' : 'shared',
+          scope: 'all',
+          currency: 'JPY',
+          notes: {
+            expenses: 'amount は実際の支出額（円）。paidBy はその内訳で、wataru がわたる、yuna がゆなの負担額。',
+            plans: 'startDate から endDate 当日までが予定期間。startTime は初日の現地時刻。plannedBudget は予定全体の見積額（円）で、null は未設定。実支出の集計には expenses のみを使う。',
+            budgetPolicies: 'effectiveFrom の月から次の変更月まで monthlyBudget と contributionRatio を適用。月末の余剰金は carry なら翌月へ繰越、save なら貯金。'
+          },
+          expenses: state.expenses.map(function (e) {
+            return {
+              id: e.id, date: e.date, amount: Number(e.amount), category: catById(e.category).name,
+              payer: payerName(e.payer), paidBy: burdenOf(e), memo: e.memo || ''
+            };
+          }),
+          plans: state.plans.map(function (p) {
+            return {
+              id: p.id, startDate: p.date, endDate: planEndDate(p), title: p.title,
+              who: whoById(p.who).name, startTime: p.time || null,
+              plannedBudget: p.plannedBudget == null ? null : p.plannedBudget, memo: p.memo || ''
+            };
+          }),
+          budgetPolicies: state.budgetPolicies.map(function (p) {
+            return {
+              effectiveFrom: p.month, monthlyBudget: p.budget, leftoverMode: p.leftoverMode,
+              contributionRatio: { wataru: p.ratio.wataru, yuna: p.ratio.yuna }
+            };
+          })
+        };
+      }
+      function refreshExportButton() {
+        var button = $('export-json');
+        var ready = state.dataReady && !pendingWrites.size && (state.mode === 'demo' ||
+          (state.mode === 'firebase' && fb.auth.currentUser && state.user &&
+            fb.auth.currentUser.uid === state.user.uid));
+        if (!ready) $('export-status').textContent = '読み込み・保存が完了するとダウンロードできます。';
+        else if (button.disabled) $('export-status').textContent = '';
+        button.disabled = !ready;
+        return ready;
+      }
+      $('export-json').addEventListener('click', function () {
+        if (!refreshExportButton()) return;
+        var url, link;
+        try {
+          var data = buildAnalysisExport();
+          var file = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+          url = URL.createObjectURL(file);
+          link = document.createElement('a');
+          link.href = url;
+          link.download = 'futari-expense-' + (data.source === 'demo' ? 'demo-' : '') + todayStr() + '.json';
+          document.body.appendChild(link);
+          link.click();
+          $('export-status').textContent = 'ダウンロードを開始しました。';
+        } catch (err) {
+          $('export-status').textContent = 'ファイルを作成できませんでした。もう一度お試しください。';
+        } finally {
+          if (link) link.remove();
+          // Keep the URL alive while the browser starts the download.
+          if (url) setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        }
+      });
 
       /* ================= 個人の画面設定 ================= */
       var palettes = {
@@ -2064,23 +2161,36 @@ service cloud.firestore {
         var draft = { who: v.who };
         openSheet(
           '<h2>' + (isEdit ? '予定を編集' : '予定を追加') + '</h2>'
-          + '<div class="field"><label for="p-date">日付</label><input type="date" id="p-date" value="' + esc(v.date) + '" /></div>'
+          + '<div class="plan-dates"><div class="field"><label for="p-date">開始日</label><input type="date" id="p-date" value="' + esc(v.date) + '" /></div>'
+          + '<div class="field"><label for="p-end-date">終了日（複数日のみ）</label><input type="date" id="p-end-date" min="' + esc(v.date) + '" value="' + esc(v.endDate || '') + '" /></div></div>'
           + '<div class="field"><label for="p-title">予定</label><input type="text" id="p-title" placeholder="例：映画を観に行く" value="' + esc(v.title || '') + '" /></div>'
           + '<div class="field"><label>だれの予定</label><div class="segmented" id="p-who">' + pickGroupHTML(PLAN_WHO, draft.who, true) + '</div></div>'
-          + '<div class="field"><label for="p-time">時刻（任意）</label><input type="time" id="p-time" value="' + esc(v.time || '') + '" /></div>'
+          + '<div class="field"><label for="p-time">開始時刻（任意）</label><input type="time" id="p-time" value="' + esc(v.time || '') + '" /></div>'
+          + '<div class="field"><label for="p-budget">仮予算（予定全体・任意）</label><div class="amount-wrap"><span class="yen">¥</span><input type="text" id="p-budget" inputmode="numeric" placeholder="例：30000" value="' + esc(v.plannedBudget) + '" /></div></div>'
           + '<div class="field"><label for="p-memo">メモ（任意）</label><input type="text" id="p-memo" value="' + esc(v.memo || '') + '" /></div>'
           + '<p class="form-error" id="p-error" role="status"></p>'
           + '<div class="form-actions"><button class="btn btn-ghost" id="p-cancel">キャンセル</button><button class="btn btn-primary" id="p-save">保存する</button></div>'
           + (isEdit ? '<div class="form-actions"><button class="btn btn-danger" id="p-delete">この予定を削除</button></div>' : '')
         );
         bindPickGroup($('p-who'), function (id) { draft.who = id; });
+        $('p-date').addEventListener('input', function () { $('p-end-date').min = this.value; });
         $('p-cancel').addEventListener('click', closeSheet);
         $('p-save').addEventListener('click', function () {
           var date = $('p-date').value;
+          var endInput = $('p-end-date'), endDate = endInput.value;
           var title = $('p-title').value.trim();
-          if (!date) { $('p-error').textContent = '日付を入力してください。'; return; }
+          var budgetText = $('p-budget').value;
+          var plannedBudget = parseWholeNumber(budgetText, 0);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $('p-error').textContent = '開始日を入力してください。'; return; }
+          if ((endInput.validity && endInput.validity.badInput) || (endDate && (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate < date))) {
+            $('p-error').textContent = '終了日は開始日以降の日付を入力してください。'; return;
+          }
           if (!title) { $('p-error').textContent = '予定の内容を入力してください。'; return; }
-          var data = { date: date, title: title, who: draft.who, time: $('p-time').value || '', memo: $('p-memo').value.trim() };
+          if (budgetText !== '' && plannedBudget == null) { $('p-error').textContent = '仮予算は0円以上の整数を半角数字で入力してください。'; return; }
+          var data = {
+            date: date, endDate: endDate && endDate !== date ? endDate : null, plannedBudget: plannedBudget,
+            title: title, who: draft.who, time: $('p-time').value || '', memo: $('p-memo').value.trim()
+          };
           runWrite($('p-save'), $('p-error'), function () {
             return isEdit ? backend.updatePlan(existing.id, data) : backend.addPlan(data);
           }, closeSheet);
