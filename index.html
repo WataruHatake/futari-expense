@@ -66,6 +66,91 @@
         --ok-bg: #22331e;
         --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
       }
+      /* The picker and the page share the same three swatches. Each palette
+         also has a readable action color for light and dark surfaces. */
+      [data-palette="original"] {
+        --swatch-1: #26890d; --swatch-2: #77b568; --swatch-3: #f4f6f2;
+      }
+      [data-palette="monochrome"] {
+        --swatch-1: #1c1c1e; --swatch-2: #8e8e93; --swatch-3: #f2f2f7;
+        --action-light: var(--swatch-1); --action-dark: #b8b8c0;
+      }
+      [data-palette="cocoa-dusk"] {
+        --swatch-1: #6f4e37; --swatch-2: #a67b5b; --swatch-3: #f5e6d3;
+        --action-light: var(--swatch-1); --action-dark: #dfae8b;
+      }
+      [data-palette="blue-horizon"] {
+        --swatch-1: #3d5a80; --swatch-2: #6b90b2; --swatch-3: #dce8f2;
+        --action-light: var(--swatch-1); --action-dark: #96badb;
+      }
+      [data-palette="blush-harmony"] {
+        --swatch-1: #ed6a5a; --swatch-2: #5ca4a9; --swatch-3: #9bc1bc;
+        --action-light: #9f3b31; --action-dark: #ff9b8e;
+      }
+      [data-palette="violet-dream"] {
+        --swatch-1: #7868d0; --swatch-2: #b076c8; --swatch-3: #f0e8f6;
+        --action-light: #6853b3; --action-dark: #b7a6ff;
+      }
+      [data-palette="cotton-bloom"] {
+        --swatch-1: #f2a0b4; --swatch-2: #f4b0c4; --swatch-3: #fff0f4;
+        --action-light: #a34368; --action-dark: var(--swatch-1);
+      }
+      [data-palette="earthy-moss"] {
+        --swatch-1: #84ae92; --swatch-2: #9abf8a; --swatch-3: #f2e4d8;
+        --action-light: #446b50; --action-dark: #a8ccaa;
+      }
+      [data-palette="crystal-mist"] {
+        --swatch-1: #8ec5d6; --swatch-2: #b4d8e7; --swatch-3: #edf5fa;
+        --action-light: #366977; --action-dark: var(--swatch-1);
+      }
+      [data-palette="candy-pop"] {
+        --swatch-1: #b7b1f2; --swatch-2: #fdb7ea; --swatch-3: #ffdccc;
+        --action-light: #695899; --action-dark: #c3bbff;
+      }
+      [data-palette="midnight-linen"] {
+        --swatch-1: #123458; --swatch-2: #d4c9be; --swatch-3: #f1efec;
+        --action-light: var(--swatch-1); --action-dark: #a2b9d7;
+      }
+      [data-palette="rosy-overcast"] {
+        --swatch-1: #8a7a7f; --swatch-2: #c4a8b1; --swatch-3: #fbf9fa;
+        --action-light: #785d69; --action-dark: #d0b3bd;
+      }
+      :root[data-palette]:not([data-palette="original"]) {
+        --green: var(--action-light);
+        --green-deep: var(--action-light);
+        --green-mid: var(--swatch-2);
+        --green-pale: var(--swatch-2);
+        --green-wash: var(--swatch-3);
+        --ok-bg: var(--swatch-3);
+        --ink: #202024; --ink-2: #4c4b52; --ink-3: #55545b;
+      }
+      :root[data-palette]:not([data-palette="original"])[data-color-scheme="dark"] {
+        --green: var(--action-dark);
+        --green-deep: var(--action-dark);
+        --green-wash: #36363c;
+        --ok-bg: #28282e;
+        --ink: #f2f1f4; --ink-2: #c2c0c6; --ink-3: #adabb2;
+      }
+      @supports (color: color-mix(in srgb, black, white)) {
+        :root[data-palette]:not([data-palette="original"]) {
+          --green-deep: color-mix(in srgb, var(--action-light) 83%, black);
+          --green-pale: color-mix(in srgb, var(--action-light) 60%, var(--swatch-2));
+          --green-wash: color-mix(in srgb, var(--swatch-2) 28%, white);
+          --bg: color-mix(in srgb, var(--swatch-3) 50%, #fafafa);
+          --line: color-mix(in srgb, var(--swatch-2) 30%, #e5e5e5);
+          --ok-bg: color-mix(in srgb, var(--swatch-2) 12%, white);
+        }
+        :root[data-palette]:not([data-palette="original"])[data-color-scheme="dark"] {
+          --green-deep: color-mix(in srgb, var(--action-dark) 80%, white);
+          --green-pale: color-mix(in srgb, var(--swatch-2) 80%, #47474c);
+          --green-wash: color-mix(in srgb, var(--swatch-2) 23%, #1b1b1e);
+          --bg: color-mix(in srgb, var(--swatch-1) 7%, #101012);
+          --card: color-mix(in srgb, var(--swatch-1) 9%, #1b1b1e);
+          --field: color-mix(in srgb, var(--swatch-2) 10%, #242427);
+          --line: color-mix(in srgb, var(--swatch-2) 18%, #353539);
+          --ok-bg: color-mix(in srgb, var(--swatch-2) 14%, #1f1f22);
+        }
+      }
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
       body {
@@ -392,6 +477,41 @@
       .form-error { color: var(--danger-ink); font-size: 13.5px; min-height: 20px; margin-top: 6px; }
 
       /* ---------- settings ---------- */
+      .palette-picker { margin: 0 0 14px; }
+      .palette-picker summary {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        min-height: 48px; padding: 10px 12px; cursor: pointer; list-style: none;
+        background: var(--field); border: 1px solid var(--line); border-radius: 10px;
+      }
+      .palette-picker summary::-webkit-details-marker { display: none; }
+      .palette-picker summary::after {
+        content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0;
+        transform: rotate(45deg); margin: 0 4px 4px 0;
+      }
+      .palette-picker[open] summary::after { transform: rotate(225deg); margin-bottom: -4px; }
+      .palette-picker summary b { font-size: 14px; margin-right: auto; }
+      .palette-current { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+      .palette-options {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 216px), 1fr));
+        gap: 8px; padding-top: 8px;
+      }
+      .palette-option {
+        display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px;
+        cursor: pointer; border: 1px solid var(--line); border-radius: 10px; background: var(--field);
+        font-size: 14px; font-weight: 500;
+      }
+      .palette-option:has(input:checked) { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+      .palette-option input { margin: 0 0 0 auto; width: 17px; height: 17px; accent-color: var(--green); }
+      .palette-picker summary:focus-visible, .palette-option:has(input:focus-visible) {
+        outline: 2px solid var(--green); outline-offset: 2px;
+      }
+      .palette-swatches { display: inline-flex; gap: 3px; flex: none; }
+      .palette-swatches i {
+        width: 17px; height: 17px; border-radius: 50%; border: 1px solid rgba(128,128,128,.3);
+        background: var(--swatch-1);
+      }
+      .palette-swatches i:nth-child(2) { background: var(--swatch-2); }
+      .palette-swatches i:nth-child(3) { background: var(--swatch-3); }
       .radio-cards { display: grid; gap: 10px; }
       @media (min-width: 560px) { .radio-cards { grid-template-columns: 1fr 1fr; } }
       .radio-card {
@@ -618,13 +738,23 @@ service cloud.firestore {
           <h2>自分の画面設定</h2>
           <p class="sub">この端末のログインアカウントごとに保存します。</p>
           <div class="field">
-            <label for="pref-theme">テーマ</label>
+            <label for="pref-theme">表示モード</label>
             <select id="pref-theme">
               <option value="auto">端末に合わせる</option>
               <option value="light">ライト</option>
               <option value="dark">ダーク</option>
             </select>
           </div>
+          <details class="palette-picker" id="palette-picker">
+            <summary>
+              <b id="palette-title">カラーテーマ</b>
+              <span class="palette-current">
+                <span class="palette-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span id="palette-name"></span>
+              </span>
+            </summary>
+            <div class="palette-options" id="palette-options" role="radiogroup" aria-labelledby="palette-title"></div>
+          </details>
           <div class="field">
             <label for="pref-start-tab">起動時に開くタブ</label>
             <select id="pref-start-tab">
@@ -1352,7 +1482,7 @@ service cloud.firestore {
           var v = totals[idx];
           var h = Math.max(2, (v / maxV) * chartH);
           var x = 20 + idx * (bw + gap);
-          var fill = m === key ? '#26890d' : '#aed3a4';
+          var fill = m === key ? 'var(--green)' : 'var(--green-pale)';
           bars += '<rect x="' + x + '" y="' + (base - h) + '" width="' + bw + '" height="' + h + '" rx="5" fill="' + fill + '"/>';
           bars += '<text x="' + (x + bw / 2) + '" y="' + (base - h - 8) + '" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">' + (v ? shortYen(v) : '¥0') + '</text>';
           bars += '<text x="' + (x + bw / 2) + '" y="' + (base + 24) + '" text-anchor="middle" font-size="15" fill="var(--ink-2)">' + monthShort(m) + '</text>';
@@ -1426,14 +1556,38 @@ service cloud.firestore {
       }
 
       /* ================= 個人の画面設定 ================= */
+      var palettes = {
+        original: 'オリジナルグリーン',
+        monochrome: 'モノトーン',
+        'cocoa-dusk': 'Cocoa Dusk',
+        'blue-horizon': 'Blue Horizon',
+        'blush-harmony': 'Blush Harmony',
+        'violet-dream': 'Violet Dream',
+        'cotton-bloom': 'Cotton Bloom',
+        'earthy-moss': 'Earthy Moss',
+        'crystal-mist': 'Crystal Mist',
+        'candy-pop': 'Candy Pop',
+        'midnight-linen': 'Midnight Linen',
+        'rosy-overcast': 'Rosy Overcast'
+      };
+      $('palette-options').innerHTML = Object.keys(palettes).map(function (id) {
+        return '<label class="palette-option" data-palette="' + id + '">'
+          + '<span class="palette-swatches" aria-hidden="true"><i></i><i></i><i></i></span>'
+          + palettes[id] + '<input type="radio" name="palette" id="palette-' + id + '" value="' + id + '" /></label>';
+      }).join('');
+
       var preferenceKey = null;
-      var displayPreferences = { theme: 'auto', startTab: 'expenses' };
+      var displayPreferences = { theme: 'auto', palette: 'original', startTab: 'expenses' };
       var systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
 
       function applyDisplayTheme() {
         var isDark = displayPreferences.theme === 'dark' ||
           (displayPreferences.theme === 'auto' && systemDark && systemDark.matches);
         document.documentElement.setAttribute('data-color-scheme', isDark ? 'dark' : 'light');
+        var palette = displayPreferences.palette;
+        document.documentElement.setAttribute('data-palette', palette);
+        $('palette-' + palette).checked = true;
+        $('palette-name').textContent = palettes[palette];
       }
 
       function loadDisplayPreferences(uid) {
@@ -1447,8 +1601,11 @@ service cloud.firestore {
         var startTab = saved && saved.startTab;
         displayPreferences = {
           theme: ['auto', 'light', 'dark'].includes(theme) ? theme : 'auto',
+          palette: saved && typeof saved.palette === 'string' && Object.prototype.hasOwnProperty.call(palettes, saved.palette)
+            ? saved.palette : 'original',
           startTab: ['expenses', 'plans', 'analysis', 'settings'].includes(startTab) ? startTab : 'expenses'
         };
+        $('palette-picker').open = false;
         $('pref-theme').value = displayPreferences.theme;
         $('pref-start-tab').value = displayPreferences.startTab;
         $('pref-status').textContent = '';
@@ -1456,7 +1613,8 @@ service cloud.firestore {
       }
 
       function saveDisplayPreferences() {
-        displayPreferences = { theme: $('pref-theme').value, startTab: $('pref-start-tab').value };
+        displayPreferences.theme = $('pref-theme').value;
+        displayPreferences.startTab = $('pref-start-tab').value;
         applyDisplayTheme();
         var message = 'デモでは今回の表示にだけ適用します。';
         if (preferenceKey) {
@@ -1470,6 +1628,12 @@ service cloud.firestore {
         $('pref-status').textContent = message;
       }
 
+      Object.keys(palettes).forEach(function (id) {
+        $('palette-' + id).addEventListener('change', function () {
+          displayPreferences.palette = id;
+          saveDisplayPreferences();
+        });
+      });
       $('pref-theme').addEventListener('change', saveDisplayPreferences);
       $('pref-start-tab').addEventListener('change', saveDisplayPreferences);
       if (systemDark) {
