@@ -1,0 +1,21 @@
+{
+  "name": "futari-expense",
+  "private": true,
+  "description": "Static JavaScript app with isolated Firebase Emulator integration tests",
+  "engines": {
+    "node": ">=22 <25"
+  },
+  "scripts": {
+    "test": "npm run test:unit",
+    "test:unit": "node --test tests/*.test.cjs",
+    "test:integration": "node scripts/run-integration.cjs",
+    "test:integration:webkit": "node scripts/run-integration.cjs --project=webkit",
+    "test:integration:chromium": "node scripts/run-integration.cjs --project=chromium",
+    "test:all": "npm run test:unit && npm run test:integration"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "firebase": "10.12.2",
+    "firebase-tools": "15.38.1"
+  }
+}

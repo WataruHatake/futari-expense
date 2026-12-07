@@ -1,0 +1,92 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:all
+> npm run test:unit && npm run test:integration
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:unit
+> node --test tests/*.test.cjs
+
+✔ failed expense keeps the draft; retry of a slow write saves once (88.148711ms)
+✔ completing an earlier write keeps the newly opened expense form (21.137171ms)
+✔ updating an expense removed on another client reports a conflict and leaves it deleted (93.676398ms)
+✔ plans can be added, edited, and deleted; a rejected delete can be retried (28.317897ms)
+✔ budget reports success only after the write resolves and preserves the amount after rejection (15.006001ms)
+✔ a future budget edit preserves both legacy savings and another effective month (25.503841ms)
+✔ shared expense snapshots preserve an unsaved budget draft and mode (44.18771ms)
+✔ initial read permission failure shows a visible error with a working retry (12.201028ms)
+✔ permission denied after initial snapshots also hides shared records and an open form (16.119814ms)
+✔ after access denial, retry waits for server snapshots of every shared source (9.616312ms)
+✔ signing out and switching accounts keeps cached records hidden until all server snapshots arrive (17.193878ms)
+✔ a rejected account can return to login from the initial error screen (4.612977ms)
+✔ success from an earlier account does not close the current account’s form (26.444808ms)
+✔ 過去の貯金を保持し、旧形式の予算と新しい月別設定を読み書きする (87.083224ms)
+✔ 前月の繰越は翌月の方式を変更しても引き継ぎ、確定した貯金を保持する (21.444075ms)
+✔ 未来の月から設定した予算はその前月に適用しない (94.287551ms)
+✔ 編集途中の予算と、別の月に同時に書かれた変更をそれぞれ保持する (28.794885ms)
+✔ 当月の未確定残額を未来月へ二重に繰り越さない (14.874585ms)
+✔ 集計開始月がない旧設定は従来どおり最初の支出月から集計する (8.753141ms)
+✔ 不正な予算は保存せず、ゼロ円への変更はその月から有効にする (57.844113ms)
+✔ theme applies immediately, start tab applies at next login, and settings stay on this device (102.672691ms)
+✔ switching accounts on a shared device restores each person’s theme and startup tab (102.356952ms)
+✔ automatic theme follows system changes while an explicit choice stays fixed (11.29977ms)
+✔ invalid or unavailable storage leaves the app usable (26.80363ms)
+✔ the demo changes only the current session (62.871159ms)
+✔ adding a plan uses the visible month, selected calendar day and selected person (24.80247ms)
+✔ 金額は半角数字のまま読み取り、符号・小数・指数・範囲外の値は拒否する (69.516187ms)
+✔ 均等割りの端数はわたるに割り当て、旧形式も同じ規則で計算する (11.824479ms)
+✔ 割合指定は端数と安全な整数の上限付近でも正確な負担額を返す (17.697796ms)
+✔ 従来の個人払いと金額指定は元の負担額を維持する (11.222425ms)
+✔ 1円差の割り勘で不要な精算を案内しない (39.145918ms)
+✔ 割合・負担額の入力エラーでは下書きを保ち、有効な値だけを補完する (75.285415ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 537.663026
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:integration
+> node scripts/run-integration.cjs
+
+i  emulators: Starting emulators: auth, firestore
+i  emulators: Detected demo project ID "demo-futari-expense", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  firestore: Firestore Emulator logging to firestore-debug.log
+✔  firestore: Firestore Emulator was started in standard edition.
+✔  firestore: Firestore Emulator UI websocket is running on 9150.
+i  Running script: node node_modules/@playwright/test/cli.js test --config=tests/integration/playwright.config.cjs --project=webkit
+[WebServer] (node:185) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 15 tests using 1 worker
+
+(node:193) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+  ✓   1 [webkit] › tests/integration/security.spec.cjs:73:3 › authenticated outsider cannot get/list/create/update/delete expenses, plans, or budgets (4.0s)
+  ✓   2 [webkit] › tests/integration/security.spec.cjs:73:3 › signed-out visitor cannot get/list/create/update/delete expenses, plans, or budgets (1.7s)
+  ✓   3 [webkit] › tests/integration/security.spec.cjs:110:1 › switching a previously authorized browser to an outsider never redisplays the cached shared screen (1.2s)
+  ✓   4 [webkit] › tests/integration/security.spec.cjs:178:1 › Auth Emulator rejects an incorrect password before shared data becomes available (422ms)
+  ✓   5 [webkit] › tests/integration/sync.spec.cjs:101:1 › two authenticated accounts synchronize expense creation, edits, and deletion (1.9s)
+  ✓   6 [webkit] › tests/integration/sync.spec.cjs:124:1 › two authenticated accounts synchronize plan creation, edits, and deletion (2.0s)
+  ✓   7 [webkit] › tests/integration/sync.spec.cjs:147:1 › simultaneous expense edits converge to one complete server-accepted update (1.6s)
+  ✓   8 [webkit] › tests/integration/sync.spec.cjs:179:1 › simultaneous plan edits converge without combining fields from different drafts (1.5s)
+  ✓   9 [webkit] › tests/integration/sync.spec.cjs:211:3 › a stale expense edit cannot recreate a record deleted by the other account (1.7s)
+  ✓  10 [webkit] › tests/integration/sync.spec.cjs:211:3 › a stale plan edit cannot recreate a record deleted by the other account (1.7s)
+  ✓  11 [webkit] › tests/integration/sync.spec.cjs:237:1 › simultaneous budgets for different months preserve history and legacy settings after reload (2.4s)
+  ✓  12 [webkit] › tests/integration/sync.spec.cjs:277:1 › simultaneous changes to one monthly budget converge to an intact policy (1.3s)
+  ✓  13 [webkit] › tests/integration/sync.spec.cjs:297:1 › an offline expense stays pending, then uploads once and receives the other account’s plan (1.9s)
+  ✓  14 [webkit] › tests/integration/sync.spec.cjs:329:1 › an offline plan stays pending and reconnects with the other account’s expense (2.4s)
+  ✓  15 [webkit] › tests/integration/sync.spec.cjs:355:1 › an offline budget reports success only after reconnecting and preserves another month’s update (2.5s)
+
+  15 passed (29.3s)
+✔  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  firestore: Stopping Firestore Emulator
+i  auth: Stopping Authentication Emulator
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

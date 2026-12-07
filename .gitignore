@@ -1,0 +1,7 @@
+node_modules/
+.cache/
+*-debug.log
+*-debug.*.log
+playwright-report/
+test-results/
+.firebase/
