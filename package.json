@@ -1,0 +1,12 @@
+{
+  "name": "futari-expense",
+  "version": "0.0.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "test": "npm run test:unit",
+    "test:unit": "node --test \"tests/*.test.cjs\""
+  }
+}
