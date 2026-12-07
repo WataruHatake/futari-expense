@@ -18,6 +18,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <style>
       :root {
+        color-scheme: light;
         --green: #26890d;
         --green-deep: #1e6b0a;
         --green-mid: #77b568;
@@ -41,30 +42,29 @@
         --shadow: 0 10px 30px rgba(20, 30, 15, 0.16);
         --radius: 14px;
       }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --green: #57b84a;
-          --green-deep: #8fd184;
-          --green-mid: #4d9c41;
-          --green-pale: #33512c;
-          --green-wash: #2c3a29;
-          --bg: #131511;
-          --card: #1e211c;
-          --ink: #eef1ea;
-          --ink-2: #b7bcb0;
-          --ink-3: #8b9184;
-          --line: #343a31;
-          --field: #262a23;
-          --warn-bg: #3a2f14;
-          --warn-ink: #f0cd7e;
-          --warn-line: #6b551f;
-          --danger-bg: #3d1d18;
-          --danger-ink: #f2a294;
-          --danger-line: #71352c;
-          --sat: #8ab8e6;
-          --ok-bg: #22331e;
-          --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-        }
+      :root[data-color-scheme="dark"] {
+        color-scheme: dark;
+        --green: #57b84a;
+        --green-deep: #8fd184;
+        --green-mid: #4d9c41;
+        --green-pale: #33512c;
+        --green-wash: #2c3a29;
+        --bg: #131511;
+        --card: #1e211c;
+        --ink: #eef1ea;
+        --ink-2: #b7bcb0;
+        --ink-3: #8b9184;
+        --line: #343a31;
+        --field: #262a23;
+        --warn-bg: #3a2f14;
+        --warn-ink: #f0cd7e;
+        --warn-line: #6b551f;
+        --danger-bg: #3d1d18;
+        --danger-ink: #f2a294;
+        --danger-line: #71352c;
+        --sat: #8ab8e6;
+        --ok-bg: #22331e;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
       }
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
@@ -106,7 +106,7 @@
       }
       .btn-primary { background: var(--green); color: #fff; }
       .btn-primary:active { background: var(--green-deep); }
-      @media (prefers-color-scheme: dark) { .btn-primary { color: #0e140c; } }
+      :root[data-color-scheme="dark"] .btn-primary { color: #0e140c; }
       .btn-ghost { border-color: var(--line); }
       .btn-danger { background: transparent; border-color: var(--danger-line); color: var(--danger-ink); }
       .btn-danger.armed { background: var(--danger-ink); color: #fff; border-color: var(--danger-ink); }
@@ -122,7 +122,7 @@
         min-height: 40px; padding: 0 12px; border: none; background: transparent;
         color: var(--green); font-weight: 700; font-size: 14px;
       }
-      @media (prefers-color-scheme: dark) { .textbtn { color: var(--green-deep); } }
+      :root[data-color-scheme="dark"] .textbtn { color: var(--green-deep); }
 
       /* ---------- status / setup screens ---------- */
       .status-badge {
@@ -144,7 +144,7 @@
         background: var(--green); color: #fff; font-weight: 700; font-size: 14px;
         display: flex; align-items: center; justify-content: center; margin-top: 2px;
       }
-      @media (prefers-color-scheme: dark) { .steps .no { color: #0e140c; } }
+      :root[data-color-scheme="dark"] .steps .no { color: #0e140c; }
       .steps b { display: block; font-size: 15px; }
       .steps span { color: var(--ink-2); font-size: 13.5px; }
       code, .codeblock {
@@ -227,7 +227,7 @@
       }
       .tab svg { width: 17px; height: 17px; }
       .tab.active { background: var(--green); color: #fff; }
-      @media (prefers-color-scheme: dark) { .tab.active { color: #0e140c; } }
+      :root[data-color-scheme="dark"] .tab.active { color: #0e140c; }
 
       /* ---------- lists ---------- */
       .mini-summary { font-size: 13.5px; color: var(--ink-2); margin: 2px 2px 10px; }
@@ -270,7 +270,7 @@
       }
       .chip .dot { width: 9px; height: 9px; border-radius: 50%; }
       .chip.active { background: var(--green); border-color: var(--green); color: #fff; }
-      @media (prefers-color-scheme: dark) { .chip.active { color: #0e140c; } }
+      :root[data-color-scheme="dark"] .chip.active { color: #0e140c; }
       .chip.active .dot { background: #fff !important; }
 
       /* ---------- plans view toggle & calendar ---------- */
@@ -284,7 +284,7 @@
         font-weight: 700; font-size: 14px; color: var(--ink-2);
       }
       .vt-btn.active { background: var(--green); color: #fff; }
-      @media (prefers-color-scheme: dark) { .vt-btn.active { color: #0e140c; } }
+      :root[data-color-scheme="dark"] .vt-btn.active { color: #0e140c; }
       .cal-head, #cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
       .cal-head {
         background: var(--card); border: 1px solid var(--line); border-bottom: none;
@@ -313,7 +313,7 @@
       .cal-cell.sun .cal-num { color: var(--danger-ink); }
       .cal-cell.sat .cal-num { color: var(--sat); }
       .cal-num.today { background: var(--green); color: #fff !important; }
-      @media (prefers-color-scheme: dark) { .cal-num.today { color: #0e140c !important; } }
+      :root[data-color-scheme="dark"] .cal-num.today { color: #0e140c !important; }
       .cal-chips { display: flex; flex-direction: column; gap: 2px; width: 100%; }
       .cal-chip {
         display: block; width: 100%; padding: 1px 4px; border-radius: 3px;
@@ -364,7 +364,7 @@
       .field { margin-bottom: 14px; }
       .field label { display: block; font-size: 13px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
       .field input[type="date"], .field input[type="time"], .field input[type="text"],
-      .field input[type="number"], .field textarea {
+      .field input[type="number"], .field select, .field textarea {
         width: 100%; min-height: 46px; padding: 8px 12px;
         border: 1px solid var(--line); border-radius: 10px; background: var(--field);
         font-size: 16px;
@@ -407,7 +407,7 @@
       .kv .k { color: var(--ink-2); }
       .kv .v { font-weight: 700; text-align: right; word-break: break-all; }
       .saved-note { color: var(--green); font-weight: 700; font-size: 13.5px; margin-top: 8px; min-height: 20px; }
-      @media (prefers-color-scheme: dark) { .saved-note { color: var(--green-deep); } }
+      :root[data-color-scheme="dark"] .saved-note { color: var(--green-deep); }
 
       /* ---------- FAB ---------- */
       .fab {
@@ -417,10 +417,13 @@
         display: flex; align-items: center; justify-content: center;
       }
       .fab svg { width: 26px; height: 26px; }
-      @media (prefers-color-scheme: dark) { .fab { color: #0e140c; } }
+      :root[data-color-scheme="dark"] .fab { color: #0e140c; }
       @media (min-width: 980px) { .fab { right: calc(50% - 440px); } }
 
       .loading-wrap { text-align: center; padding: 16vh 20px; color: var(--ink-2); }
+      :root[data-color-scheme] .write-error { color: var(--danger-ink); }
+      :root[data-color-scheme] .write-pending { color: var(--ink-2); }
+      button:disabled { opacity: .65; cursor: wait; }
     </style>
   </head>
   <body>
@@ -483,6 +486,15 @@ service cloud.firestore {
       <div class="loading-wrap"><p>データを読み込んでいます…</p></div>
     </main>
 
+    <main id="screen-load-error" class="screen hidden">
+      <div class="login-wrap"><div class="card">
+        <h1 id="load-status-title">データを読み込めませんでした</h1>
+        <p id="load-error-message" role="alert"></p>
+        <button class="btn btn-primary btn-block" id="btn-retry-load">もう一度読み込む</button>
+        <button class="textbtn" id="btn-switch-account">別のGoogleアカウントでログイン</button>
+      </div></div>
+    </main>
+
     <!-- ============ アプリ本体 ============ -->
     <main id="screen-app" class="screen hidden">
       <div class="demo-banner hidden" id="demo-banner">
@@ -490,7 +502,10 @@ service cloud.firestore {
         <span class="spacer"></span>
         <button id="btn-exit-demo">設定画面に戻る</button>
       </div>
-      <div class="sync-error hidden" id="sync-error"></div>
+      <div class="sync-error hidden" id="sync-error">
+        <span id="sync-message" role="alert"></span>
+        <button class="textbtn hidden" id="btn-retry-sync">もう一度読み込む</button>
+      </div>
 
       <div class="monthbar">
         <button class="iconbtn" id="prev-month" aria-label="前の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -514,7 +529,7 @@ service cloud.firestore {
           <div class="warnings" id="warnings"></div>
         </div>
         <div id="budget-unset" class="hidden">
-          <p class="sub" style="margin-top:8px;">月の目標金額がまだ設定されていません。設定すると、残額の持ち越し・貯金や、上限が近づいたときの警告が使えるようになります。</p>
+          <p class="sub" id="budget-unset-message" style="margin-top:8px;"></p>
           <button class="btn btn-primary" id="btn-goto-settings">目標金額を設定する</button>
         </div>
       </section>
@@ -579,10 +594,11 @@ service cloud.firestore {
       <!-- 設定 -->
       <section id="panel-settings" class="panel hidden">
         <div class="card">
-          <h2>月の目標金額</h2>
+          <h2>2人の共有予算</h2>
+          <p class="sub" id="set-effective"></p>
           <div class="field">
             <label for="set-budget">目標金額（円）</label>
-            <div class="amount-wrap"><span class="yen">¥</span><input type="number" id="set-budget" inputmode="numeric" min="0" step="1000" placeholder="80000" /></div>
+            <div class="amount-wrap"><span class="yen">¥</span><input type="text" id="set-budget" inputmode="numeric" placeholder="80000" /></div>
           </div>
           <div class="field">
             <label>月の終わりに余った分の扱い</label>
@@ -592,11 +608,33 @@ service cloud.firestore {
             </div>
           </div>
           <button class="btn btn-primary btn-block" id="btn-save-settings">保存する</button>
-          <p class="saved-note" id="settings-saved"></p>
+          <p class="saved-note" id="settings-saved" role="status"></p>
           <div style="margin-top:6px;">
             <div class="kv"><span class="k">集計の開始月</span><span class="v" id="set-start">-</span></div>
             <div class="kv"><span class="k">これまでの貯金累計</span><span class="v" id="set-savings">-</span></div>
           </div>
+        </div>
+        <div class="card">
+          <h2>自分の画面設定</h2>
+          <p class="sub">この端末のログインアカウントごとに保存します。</p>
+          <div class="field">
+            <label for="pref-theme">テーマ</label>
+            <select id="pref-theme">
+              <option value="auto">端末に合わせる</option>
+              <option value="light">ライト</option>
+              <option value="dark">ダーク</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pref-start-tab">起動時に開くタブ</label>
+            <select id="pref-start-tab">
+              <option value="expenses">支出</option>
+              <option value="plans">予定</option>
+              <option value="analysis">分析</option>
+              <option value="settings">設定</option>
+            </select>
+          </div>
+          <p class="small" id="pref-status" role="status"></p>
         </div>
         <div class="card">
           <h2>アカウントと同期</h2>
@@ -679,6 +717,12 @@ service cloud.firestore {
       }
       function daysInMonth(key) { var p = key.split('-'); return new Date(parseInt(p[0], 10), parseInt(p[1], 10), 0).getDate(); }
       function yen(n) { return '¥' + Math.round(n).toLocaleString('ja-JP'); }
+      function parseWholeNumber(text, minimum, maximum) {
+        if (typeof text !== 'string' || text === '' || /[^0-9]/.test(text)) return null;
+        var value = Number(text);
+        if (!Number.isSafeInteger(value) || value < minimum || (maximum != null && value > maximum)) return null;
+        return value;
+      }
       function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
           return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -700,7 +744,7 @@ service cloud.firestore {
         user: null,
         expenses: [],
         plans: [],
-        settings: { budget: 0, leftoverMode: 'carry', startMonth: null },
+        budgetPolicies: [],
         viewMonth: currentMonthKey(),
         tab: 'expenses',
         planFilter: 'all',
@@ -725,14 +769,9 @@ service cloud.firestore {
       function applyData(data) {
         state.expenses = data.expenses || [];
         state.plans = data.plans || [];
-        if (data.settings) {
-          state.settings = {
-            budget: Number(data.settings.budget) || 0,
-            leftoverMode: data.settings.leftoverMode === 'save' ? 'save' : 'carry',
-            startMonth: data.settings.startMonth || null
-          };
-        }
+        state.budgetPolicies = readBudgetPolicies(data.settings || {}, state.expenses, currentMonthKey());
         sortData();
+        if (!state.dataReady) setTab(displayPreferences.startTab);
         state.dataReady = true;
         renderAll();
       }
@@ -782,12 +821,16 @@ service cloud.firestore {
             emit();
           },
           deletePlan: function (id) { data.plans = data.plans.filter(function (x) { return x.id !== id; }); emit(); },
-          saveSettings: function (s) { data.settings = s; emit(); }
+          saveSettings: function (month, policy) {
+            if (!data.settings.budgetHistory) data.settings.budgetHistory = {};
+            data.settings.budgetHistory[month] = policy;
+            emit();
+          }
         };
       }
 
       /* ================= Firebaseバックエンド ================= */
-      var fb = { app: null, auth: null, db: null, unsubs: [] };
+      var fb = { app: null, auth: null, db: null, unsubs: [], listenGeneration: 0, requireServerRead: false, lastUid: null };
       function createFirebaseBackend() {
         var db = fb.db;
         var expCol = db.collection('expenses');
@@ -798,44 +841,125 @@ service cloud.firestore {
         }
         return {
           start: function (h) {
+            var generation = fb.listenGeneration;
+            var failed = false;
             var latest = { expenses: null, plans: null, settings: null };
-            function push() {
-              if (latest.expenses && latest.plans && latest.settings !== null) {
-                h({ expenses: latest.expenses, plans: latest.plans, settings: latest.settings });
+            function onErr(err) {
+              if (generation !== fb.listenGeneration) return;
+              var accessLost = err && (err.code === 'permission-denied' || err.code === 'unauthenticated');
+              if (failed && !accessLost) return;
+              failed = true;
+              var message = errorMessage(err, 'データの読み込みに失敗しました。');
+              if (accessLost) {
+                teardownFirebaseListeners();
+                fb.requireServerRead = true;
+                backend = createFirebaseBackend();
+                clearWriteUI();
+                state.dataReady = false;
+                state.expenses = [];
+                state.plans = [];
+                state.budgetPolicies = [];
               }
+              if (!state.dataReady) {
+                $('load-status-title').textContent = 'データを読み込めませんでした';
+                $('load-error-message').textContent = message;
+                showScreen('screen-load-error');
+                return;
+              }
+              $('sync-message').textContent = message;
+              $('btn-retry-sync').classList.remove('hidden');
+              $('sync-error').classList.remove('hidden');
             }
-            function onErr(err) { showSyncError(err); }
-            fb.unsubs.push(expCol.onSnapshot(function (s) {
-              latest.expenses = s.docs.map(stripId); push();
-            }, onErr));
-            fb.unsubs.push(planCol.onSnapshot(function (s) {
-              latest.plans = s.docs.map(stripId); push();
-            }, onErr));
-            fb.unsubs.push(setDoc.onSnapshot(function (s) {
-              latest.settings = s.exists ? s.data() : {};
-              push();
-            }, onErr));
+            function listen(ref, key, read) {
+              if (generation !== fb.listenGeneration) return;
+              function receive(snap) {
+                if (failed || generation !== fb.listenGeneration) return;
+                if (fb.requireServerRead && snap.metadata.fromCache) return;
+                latest[key] = read(snap);
+                if (latest.expenses && latest.plans && latest.settings !== null) {
+                  fb.requireServerRead = false;
+                  h({ expenses: latest.expenses, plans: latest.plans, settings: latest.settings });
+                }
+              }
+              // A metadata-only snapshot confirms server access after an identical cached result.
+              var unsubscribe = fb.requireServerRead
+                ? ref.onSnapshot({ includeMetadataChanges: true }, receive, onErr)
+                : ref.onSnapshot(receive, onErr);
+              if (generation === fb.listenGeneration) fb.unsubs.push(unsubscribe);
+              else unsubscribe();
+            }
+            listen(expCol, 'expenses', function (s) { return s.docs.map(stripId); });
+            listen(planCol, 'plans', function (s) { return s.docs.map(stripId); });
+            listen(setDoc, 'settings', function (s) { return s.exists ? s.data() : {}; });
           },
-          addExpense: function (e) { e.ts = Date.now(); expCol.add(e).catch(showSyncError); },
-          updateExpense: function (id, e) { expCol.doc(id).set(e, { merge: true }).catch(showSyncError); },
-          deleteExpense: function (id) { expCol.doc(id).delete().catch(showSyncError); },
-          addPlan: function (p) { planCol.add(p).catch(showSyncError); },
-          updatePlan: function (id, p) { planCol.doc(id).set(p, { merge: true }).catch(showSyncError); },
-          deletePlan: function (id) { planCol.doc(id).delete().catch(showSyncError); },
-          saveSettings: function (s) { setDoc.set(s, { merge: true }).catch(showSyncError); }
+          addExpense: function (e) { e.ts = Date.now(); return expCol.add(e); },
+          updateExpense: function (id, e) { return expCol.doc(id).update(e); },
+          deleteExpense: function (id) { return expCol.doc(id).delete(); },
+          addPlan: function (p) { return planCol.add(p); },
+          updatePlan: function (id, p) { return planCol.doc(id).update(p); },
+          deletePlan: function (id) { return planCol.doc(id).delete(); },
+          saveSettings: function (month, policy) {
+            // Merge the two leaves for this month without replacing other months or the legacy baseline.
+            return setDoc.set({ budgetHistory: { [month]: policy } }, { merge: true });
+          }
         };
       }
-      function showSyncError(err) {
-        var el = $('sync-error');
-        if (!el) return;
-        var msg = '同期でエラーが発生しました。';
-        if (err && err.code === 'permission-denied') {
-          msg = 'Firestoreへのアクセスが拒否されました。Firestoreのルールに、ログイン中のGoogleアカウントのメールアドレスが含まれているか確認してください。';
-        } else if (err && err.message) {
-          msg += '（' + err.message + '）';
+      function errorMessage(err, action) {
+        if (err && err.code === 'permission-denied') return action + ' このアカウントにはアクセス権限がありません。';
+        if (err && err.code === 'unauthenticated') return action + ' Googleアカウントで再度ログインしてください。';
+        if (err && err.code === 'not-found') return action + ' この記録はすでに削除されています。';
+        return action + (err && err.message ? '（' + err.message + '）' : ' 通信環境を確認してください。');
+      }
+
+      var pendingWrites = new Map();
+      async function runWrite(button, status, operation, onSuccess, pendingText) {
+        if (button.disabled || pendingWrites.has(button)) return;
+        var owner = backend;
+        var inSheet = $('sheet').contains(button);
+        var controls = inSheet ? $('sheet').querySelectorAll('input, button') : [button];
+        var locked = Array.from(controls).filter(function (el) {
+          return !el.disabled && el.id !== 'p-cancel' && el.id !== 'f-cancel';
+        });
+        var cancel = inSheet && ($('f-cancel') || $('p-cancel'));
+        var cancelLabel = cancel && cancel.textContent;
+        function unlock() {
+          locked.forEach(function (el) { el.disabled = false; });
+          if (cancel) cancel.textContent = cancelLabel;
+          status.classList.remove('write-pending');
+          pendingWrites.delete(button);
         }
-        el.textContent = msg;
-        el.classList.remove('hidden');
+        pendingWrites.set(button, unlock);
+        locked.forEach(function (el) { el.disabled = true; });
+        if (cancel) cancel.textContent = '閉じる（送信は継続）';
+        status.classList.remove('write-error');
+        status.classList.add('write-pending');
+        status.textContent = pendingText || '保存中…';
+        try {
+          await operation();
+        } catch (err) {
+          if (backend !== owner) return;
+          var msg = errorMessage(err, pendingText ? '削除できませんでした。' : '保存できませんでした。');
+          if ($(button.id) === button) {
+            status.classList.add('write-error');
+            status.textContent = msg;
+          } else {
+            $('sync-message').textContent = msg;
+            $('sync-error').classList.remove('hidden');
+          }
+          return;
+        } finally {
+          if (pendingWrites.get(button) === unlock) unlock();
+        }
+        if (backend === owner && $(button.id) === button) {
+          status.textContent = '';
+          onSuccess();
+        }
+      }
+
+      function clearWriteUI() {
+        pendingWrites.forEach(function (unlock) { unlock(); });
+        closeSheet();
+        $('settings-saved').textContent = '';
       }
 
       /* ================= 集計 ================= */
@@ -850,14 +974,17 @@ service cloud.firestore {
         if (e.payer === 'wataru') return { wataru: a, yuna: 0 };
         if (e.payer === 'yuna') return { wataru: 0, yuna: a };
         if (e.splitMode === 'percent' && e.splitPctWataru != null) {
-          var w = Math.round(a * (Number(e.splitPctWataru) || 0) / 100);
+          var pct = Number(e.splitPctWataru) || 0;
+          // 100円単位と端数を分け、掛け算で安全な整数の範囲を超えないようにする。
+          var w = Math.floor(a / 100) * pct + Math.round((a % 100) * pct / 100);
           return { wataru: w, yuna: a - w };
         }
         if (e.splitMode === 'amount' && e.splitAmtWataru != null) {
           var w2 = Math.min(Math.max(Number(e.splitAmtWataru) || 0, 0), a);
           return { wataru: w2, yuna: a - w2 };
         }
-        return { wataru: a / 2, yuna: a / 2 };
+        var first = Math.ceil(a / 2);
+        return { wataru: first, yuna: a - first };
       }
       /* 支出リストに添える割り勘の内訳表記 */
       function splitLabel(e) {
@@ -872,37 +999,60 @@ service cloud.firestore {
         }
         return '（均等）';
       }
-      function startMonthKey() {
-        if (state.settings.startMonth) return state.settings.startMonth;
-        var min = currentMonthKey();
-        state.expenses.forEach(function (e) { var k = monthKeyOf(e.date); if (k && k < min) min = k; });
-        return min;
-      }
-      /* 開始月〜対象月までの予算チェーン（持ち越し・貯金を計算） */
-      function budgetChain(uptoKey) {
-        var B = state.settings.budget || 0;
-        var mode = state.settings.leftoverMode;
-        var start = startMonthKey();
-        var cur = currentMonthKey();
-        var end = uptoKey > cur ? uptoKey : cur;
-        var eff = {}, carryIn = {}, savings = 0, carry = 0, m = start;
-        var guard = 0;
-        while (m <= end && guard++ < 600) {
-          carryIn[m] = mode === 'carry' ? carry : 0;
-          eff[m] = B + carryIn[m];
-          var left = eff[m] - spentInMonth(m);
-          if (m < cur) {
-            if (left > 0) { if (mode === 'carry') carry = left; else savings += left; }
-            else carry = 0;
+      function readBudgetPolicies(settings, expenses, currentMonth) {
+        var validMonth = /^\d{4}-(0[1-9]|1[0-2])$/;
+        var history = Object.assign({}, settings.budgetHistory);
+        // Existing installations have a single budget. Keep it as their first effective policy.
+        if (settings.budget != null) {
+          var start = settings.startMonth;
+          if (!validMonth.test(start)) {
+            start = currentMonth;
+            expenses.forEach(function (expense) {
+              var month = monthKeyOf(expense.date);
+              if (validMonth.test(month) && month < start) start = month;
+            });
           }
-          m = addMonths(m, 1);
+          if (!history[start]) history[start] = settings;
         }
-        return { eff: eff, carryIn: carryIn, savings: savings };
+        return Object.keys(history).filter(function (month) {
+          return validMonth.test(month) && history[month] && Number.isSafeInteger(Number(history[month].budget))
+            && Number(history[month].budget) >= 0;
+        }).sort().map(function (month) {
+          return { month: month, budget: Number(history[month].budget), leftoverMode: history[month].leftoverMode === 'save' ? 'save' : 'carry' };
+        });
+      }
+
+      function policyForMonth(policies, month) {
+        for (var i = policies.length - 1; i >= 0; i--) {
+          if (policies[i].month <= month) return policies[i];
+        }
+        return { budget: 0, leftoverMode: 'carry' };
+      }
+
+      function budgetPeriod(policies, expenses, selectedMonth, currentMonth) {
+        var result = { carryIn: 0, savings: 0 };
+        if (!policies.length) return result;
+        var spending = {};
+        expenses.forEach(function (expense) {
+          var month = monthKeyOf(expense.date);
+          spending[month] = (spending[month] || 0) + (Number(expense.amount) || 0);
+        });
+        var carry = 0, index = 0;
+        for (var month = policies[0].month; month <= selectedMonth && month <= currentMonth; month = addMonths(month, 1)) {
+          if (policies[index + 1] && policies[index + 1].month === month) index++;
+          if (month === selectedMonth) result.carryIn = carry;
+          if (month === currentMonth) break;
+          var policy = policies[index];
+          var left = Math.max(0, policy.budget + carry - (spending[month] || 0));
+          if (policy.leftoverMode === 'save') result.savings += left;
+          carry = policy.leftoverMode === 'carry' ? left : 0;
+        }
+        return result;
       }
 
       /* ================= 描画 ================= */
       function showScreen(name) {
-        ['screen-setup', 'screen-login', 'screen-loading', 'screen-app'].forEach(function (id) {
+        ['screen-setup', 'screen-login', 'screen-loading', 'screen-load-error', 'screen-app'].forEach(function (id) {
           $(id).classList.toggle('hidden', id !== name);
         });
         $('fab').classList.toggle('hidden', name !== 'screen-app' || (state.tab !== 'expenses' && state.tab !== 'plans'));
@@ -920,27 +1070,31 @@ service cloud.firestore {
       function renderBudget() {
         var key = state.viewMonth;
         var cur = currentMonthKey();
-        var B = state.settings.budget || 0;
+        var policy = policyForMonth(state.budgetPolicies, key);
+        var B = policy.budget;
+        var period = budgetPeriod(state.budgetPolicies, state.expenses, key, cur);
+        var carryIn = period.carryIn;
+        var eff = B + carryIn;
         $('month-label').textContent = monthLabel(key);
         $('budget-title').textContent = (key === cur ? '今月' : monthShort(key)) + 'の予算';
-        if (!B) {
+        if (!eff) {
           $('budget-body').classList.add('hidden');
           $('budget-unset').classList.remove('hidden');
+          $('budget-unset-message').textContent = policy.month
+            ? 'この月の目標金額は0円です。支出は引き続き記録できます。'
+            : 'この月の目標金額を設定すると、残額の繰り越しや貯金を計算できます。';
           $('budget-carry').textContent = '';
           return;
         }
         $('budget-body').classList.remove('hidden');
         $('budget-unset').classList.add('hidden');
-        var chain = budgetChain(key);
-        var eff = chain.eff[key] != null ? chain.eff[key] : B;
-        var carryIn = chain.carryIn[key] || 0;
         var spent = spentInMonth(key);
         var remain = eff - spent;
         var pct = eff > 0 ? (spent / eff) * 100 : 0;
 
         var carryText = '';
-        if (state.settings.leftoverMode === 'carry' && carryIn > 0) carryText = '前月からの持ち越し ' + yen(carryIn) + ' を含む';
-        else if (state.settings.leftoverMode === 'save') carryText = '余りは貯金にまわす設定です';
+        if (carryIn > 0) carryText = '前月からの持ち越し ' + yen(carryIn) + ' を含む';
+        else if (policy.leftoverMode === 'save') carryText = '余りは貯金にまわす設定です';
         $('budget-carry').textContent = carryText;
 
         $('b-spent').textContent = yen(spent);
@@ -961,8 +1115,8 @@ service cloud.firestore {
         } else { pace.style.display = 'none'; }
 
         $('b-pct').textContent = '使用率 ' + Math.floor(pct) + '%';
-        $('b-sub').textContent = state.settings.leftoverMode === 'save'
-          ? '貯金累計 ' + yen(chain.savings)
+        $('b-sub').textContent = policy.leftoverMode === 'save'
+          ? '貯金累計 ' + yen(period.savings)
           : '目標 ' + yen(B) + (carryIn > 0 ? ' ＋ 持ち越し ' + yen(carryIn) : '');
 
         /* 警告 */
@@ -985,7 +1139,7 @@ service cloud.firestore {
         } else if (key < cur) {
           var left = eff - spent;
           if (left > 0) {
-            w.push({ cls: 'ok', icon: ICON_OK, text: state.settings.leftoverMode === 'save'
+            w.push({ cls: 'ok', icon: ICON_OK, text: policy.leftoverMode === 'save'
               ? 'この月は ' + yen(left) + ' 余り、貯金にまわしました。'
               : 'この月は ' + yen(left) + ' 余り、翌月へ持ち越しました。' });
           }
@@ -1188,12 +1342,12 @@ service cloud.firestore {
         /* 月別バー */
         var months = [];
         for (var i = 5; i >= 0; i--) months.push(addMonths(key, -i));
-        var B = state.settings.budget || 0;
+        var goals = months.map(function (m) { return policyForMonth(state.budgetPolicies, m).budget; });
         var totals = months.map(function (m) { return spentInMonth(m); });
-        var maxV = Math.max.apply(null, totals.concat([B, 1]));
+        var maxV = Math.max.apply(null, totals.concat(goals, [1]));
         var W = 640, H = 250, base = 205, top = 30, chartH = base - top;
         var bw = 62, gap = (W - 40 - bw * 6) / 5;
-        var bars = '';
+        var bars = '', budgetLine = '';
         months.forEach(function (m, idx) {
           var v = totals[idx];
           var h = Math.max(2, (v / maxV) * chartH);
@@ -1202,16 +1356,14 @@ service cloud.firestore {
           bars += '<rect x="' + x + '" y="' + (base - h) + '" width="' + bw + '" height="' + h + '" rx="5" fill="' + fill + '"/>';
           bars += '<text x="' + (x + bw / 2) + '" y="' + (base - h - 8) + '" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">' + (v ? shortYen(v) : '¥0') + '</text>';
           bars += '<text x="' + (x + bw / 2) + '" y="' + (base + 24) + '" text-anchor="middle" font-size="15" fill="var(--ink-2)">' + monthShort(m) + '</text>';
+          if (goals[idx] > 0) {
+            var by = base - (goals[idx] / maxV) * chartH;
+            budgetLine += '<line x1="' + x + '" y1="' + by + '" x2="' + (x + bw) + '" y2="' + by + '" stroke="#c0271b" stroke-width="1.6" stroke-dasharray="6 5"><title>' + monthLabel(m) + 'の目標 ' + yen(goals[idx]) + '</title></line>';
+          }
         });
-        var budgetLine = '';
-        if (B > 0) {
-          var by = base - (B / maxV) * chartH;
-          budgetLine = '<line x1="12" y1="' + by + '" x2="' + (W - 8) + '" y2="' + by + '" stroke="#c0271b" stroke-width="1.6" stroke-dasharray="6 5"/>'
-            + '<text x="' + (W - 10) + '" y="' + (by - 7) + '" text-anchor="end" font-size="14" fill="#c0271b">目標 ' + yen(B) + '</text>';
-        }
         $('bars-area').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="月ごとの支出推移グラフ">'
           + '<line x1="12" y1="' + base + '" x2="' + (W - 8) + '" y2="' + base + '" stroke="var(--line)" stroke-width="1.5"/>'
-          + budgetLine + bars + '</svg>';
+          + bars + budgetLine + '</svg>' + (budgetLine ? '<p class="small">赤い破線は各月の目標金額です。</p>' : '');
 
         /* 払った人 */
         var burden = { wataru: 0, yuna: 0 };
@@ -1224,14 +1376,18 @@ service cloud.firestore {
         var diff = burden.wataru - burden.yuna;
         var settle = '';
         if (total > 0) {
-          if (Math.abs(diff) < 1) settle = '<div class="settle">二人の負担はほぼ半分ずつで、精算は不要です。</div>';
-          else if (diff > 0) settle = '<div class="settle">精算すると、<b>ゆな</b> が <b>わたる</b> に <b>' + yen(diff / 2) + '</b> 払うと半分ずつになります。</div>';
-          else settle = '<div class="settle">精算すると、<b>わたる</b> が <b>ゆな</b> に <b>' + yen(-diff / 2) + '</b> 払うと半分ずつになります。</div>';
+          var transfer = Math.floor(Math.abs(diff) / 2);
+          if (!transfer) settle = '<div class="settle">二人の負担はほぼ半分ずつで、精算は不要です。</div>';
+          else {
+            var direction = diff > 0 ? '<b>ゆな</b> が <b>わたる</b>' : '<b>わたる</b> が <b>ゆな</b>';
+            var result = total % 2 === 0 ? '半分ずつになります。' : '負担の差が1円になります。';
+            settle = '<div class="settle">' + direction + ' に <b>' + yen(transfer) + '</b> 払うと' + result + '</div>';
+          }
         }
         $('burden-area').innerHTML =
           burdenRow('わたる', burden.wataru, bmax, '') +
           burdenRow('ゆな', burden.yuna, bmax, ' alt') +
-          '<p class="small">割り勘の支出は、入力した割合・金額でそれぞれの負担に数えています（均等割りは半分ずつ）。</p>' + settle;
+          '<p class="small">均等割りで余る1円は、わたるの負担に含めます。</p>' + settle;
         function burdenRow(name, v, mx, cls) {
           return '<div class="burden-row"><div class="burden-head"><span>' + name + '</span><b>' + yen(v) + '</b></div>'
             + '<div class="bar-track"><div class="bar-fill' + cls + '" style="width:' + (v / mx * 100) + '%"></div></div></div>';
@@ -1242,27 +1398,94 @@ service cloud.firestore {
         return yen(v);
       }
 
-      var settingsModeDraft = null;
+      var budgetDraft = null;
       function renderSettings() {
-        if (document.activeElement && $('panel-settings').contains(document.activeElement) && document.activeElement.id === 'set-budget') return;
-        var s = state.settings;
-        $('set-budget').value = s.budget ? s.budget : '';
-        if (!settingsModeDraft) settingsModeDraft = s.leftoverMode;
-        Array.prototype.forEach.call(document.querySelectorAll('.radio-card'), function (rc) {
-          rc.classList.toggle('active', rc.getAttribute('data-mode') === settingsModeDraft);
+        var month = state.viewMonth;
+        var policy = policyForMonth(state.budgetPolicies, month);
+        if (!budgetDraft || budgetDraft.month !== month || budgetDraft.backend !== backend) {
+          budgetDraft = { month: month, backend: backend, dirty: false };
+          $('settings-saved').textContent = '';
+        }
+        if (!budgetDraft.dirty) {
+          budgetDraft.amount = policy.month ? String(policy.budget) : '';
+          budgetDraft.mode = policy.leftoverMode;
+        }
+        $('set-effective').textContent = monthLabel(month) + 'から適用します。次に設定を変更する月まで、この予算を使います。';
+        if ($('set-budget').value !== budgetDraft.amount) $('set-budget').value = budgetDraft.amount;
+        Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'), function (rc) {
+          var active = rc.getAttribute('data-mode') === budgetDraft.mode;
+          rc.classList.toggle('active', active);
+          rc.setAttribute('aria-pressed', String(active));
         });
-        var chain = budgetChain(currentMonthKey());
-        $('set-start').textContent = monthLabel(startMonthKey());
-        $('set-savings').textContent = s.leftoverMode === 'save' ? yen(chain.savings) : '（持ち越し設定のため対象外）';
+        var current = currentMonthKey();
+        $('set-start').textContent = state.budgetPolicies.length ? monthLabel(state.budgetPolicies[0].month) : '未設定';
+        $('set-savings').textContent = yen(budgetPeriod(state.budgetPolicies, state.expenses, current, current).savings);
         $('set-conn').textContent = state.mode === 'demo' ? 'デモモード（未接続）' : 'Firebaseに接続中';
         $('set-user').textContent = state.mode === 'demo' ? 'デモ利用中' : (state.user ? (state.user.email || state.user.displayName || 'ログイン中') : '-');
         $('btn-logout').textContent = state.mode === 'demo' ? 'デモを終了して設定画面に戻る' : 'ログアウト';
       }
 
+      /* ================= 個人の画面設定 ================= */
+      var preferenceKey = null;
+      var displayPreferences = { theme: 'auto', startTab: 'expenses' };
+      var systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+
+      function applyDisplayTheme() {
+        var isDark = displayPreferences.theme === 'dark' ||
+          (displayPreferences.theme === 'auto' && systemDark && systemDark.matches);
+        document.documentElement.setAttribute('data-color-scheme', isDark ? 'dark' : 'light');
+      }
+
+      function loadDisplayPreferences(uid) {
+        preferenceKey = uid ? 'futari-expense.display.v1.' + uid : null;
+        var saved = null;
+        if (preferenceKey) {
+          try { saved = JSON.parse(window.localStorage.getItem(preferenceKey)); }
+          catch (_) { /* 閲覧データを利用できない場合は初期値で開く */ }
+        }
+        var theme = saved && saved.theme;
+        var startTab = saved && saved.startTab;
+        displayPreferences = {
+          theme: ['auto', 'light', 'dark'].includes(theme) ? theme : 'auto',
+          startTab: ['expenses', 'plans', 'analysis', 'settings'].includes(startTab) ? startTab : 'expenses'
+        };
+        $('pref-theme').value = displayPreferences.theme;
+        $('pref-start-tab').value = displayPreferences.startTab;
+        $('pref-status').textContent = '';
+        applyDisplayTheme();
+      }
+
+      function saveDisplayPreferences() {
+        displayPreferences = { theme: $('pref-theme').value, startTab: $('pref-start-tab').value };
+        applyDisplayTheme();
+        var message = 'デモでは今回の表示にだけ適用します。';
+        if (preferenceKey) {
+          try {
+            window.localStorage.setItem(preferenceKey, JSON.stringify(displayPreferences));
+            message = 'この端末に保存しました。';
+          } catch (_) {
+            message = 'この端末に保存できませんでした。今回の表示にだけ適用します。';
+          }
+        }
+        $('pref-status').textContent = message;
+      }
+
+      $('pref-theme').addEventListener('change', saveDisplayPreferences);
+      $('pref-start-tab').addEventListener('change', saveDisplayPreferences);
+      if (systemDark) {
+        if (systemDark.addEventListener) systemDark.addEventListener('change', applyDisplayTheme);
+        else if (systemDark.addListener) systemDark.addListener(applyDisplayTheme);
+      }
+      applyDisplayTheme();
+
       /* ================= シート（入力フォーム） ================= */
       function openSheet(html) { $('sheet').innerHTML = html; $('backdrop').classList.remove('hidden'); }
       function closeSheet() { $('backdrop').classList.add('hidden'); $('sheet').innerHTML = ''; }
-      $('backdrop').addEventListener('click', function (e) { if (e.target === $('backdrop')) closeSheet(); });
+      $('backdrop').addEventListener('click', function (e) {
+        if (e.target !== $('backdrop')) return;
+        for (var button of pendingWrites.keys()) if ($('sheet').contains(button)) return;
+        closeSheet();
+      });
 
       function pickGroupHTML(items, current, withDot) {
         return items.map(function (it) {
@@ -1298,36 +1521,32 @@ service cloud.firestore {
           '<h2>' + (isEdit ? '支出を編集' : '支出を追加') + '</h2>'
           + '<div class="field"><label for="f-date">日付</label><input type="date" id="f-date" value="' + esc(v.date) + '" /></div>'
           + '<div class="field"><label>カテゴリ</label><div class="pick-grid" id="f-cats">' + pickGroupHTML(CATEGORIES, draft.category, true) + '</div></div>'
-          + '<div class="field"><label for="f-amount">金額</label><div class="amount-wrap"><span class="yen">¥</span><input type="number" id="f-amount" inputmode="numeric" min="1" step="1" placeholder="0" value="' + (v.amount || '') + '" /></div></div>'
+          + '<div class="field"><label for="f-amount">金額</label><div class="amount-wrap"><span class="yen">¥</span><input type="text" id="f-amount" inputmode="numeric" placeholder="0" value="' + esc(v.amount || '') + '" /></div></div>'
           + '<div class="field"><label>払った人</label><div class="segmented" id="f-payers">' + pickGroupHTML(PAYERS, draft.payer, false) + '</div></div>'
           + '<div class="field hidden" id="f-split">'
           +   '<label>割り勘の負担の決め方</label>'
           +   '<div class="segmented" id="f-splitmodes">' + pickGroupHTML(SPLIT_MODES, draft.splitMode, false) + '</div>'
           +   '<div id="f-split-pct" class="hidden">'
           +     '<div class="split-cols">'
-          +       '<div><label for="f-pct-w">わたる（％）</label><input type="number" id="f-pct-w" inputmode="numeric" min="0" max="100" step="1" /></div>'
-          +       '<div><label for="f-pct-y">ゆな（％）</label><input type="number" id="f-pct-y" inputmode="numeric" min="0" max="100" step="1" /></div>'
+          +       '<div><label for="f-pct-w">わたる（％）</label><input type="text" id="f-pct-w" inputmode="numeric" /></div>'
+          +       '<div><label for="f-pct-y">ゆな（％）</label><input type="text" id="f-pct-y" inputmode="numeric" /></div>'
           +     '</div>'
           +     '<p class="split-note">片方を入力すると、合計100%になるようもう片方が自動で入ります。</p>'
           +   '</div>'
           +   '<div id="f-split-amt" class="hidden">'
           +     '<div class="split-cols">'
-          +       '<div><label for="f-amt-w">わたる（円）</label><input type="number" id="f-amt-w" inputmode="numeric" min="0" step="1" /></div>'
-          +       '<div><label for="f-amt-y">ゆな（円）</label><input type="number" id="f-amt-y" inputmode="numeric" min="0" step="1" /></div>'
+          +       '<div><label for="f-amt-w">わたる（円）</label><input type="text" id="f-amt-w" inputmode="numeric" /></div>'
+          +       '<div><label for="f-amt-y">ゆな（円）</label><input type="text" id="f-amt-y" inputmode="numeric" /></div>'
           +     '</div>'
           +     '<p class="split-note" id="f-amt-note"></p>'
           +   '</div>'
           + '</div>'
           + '<div class="field"><label for="f-memo">メモ（任意）</label><input type="text" id="f-memo" placeholder="例：スーパー買い出し" value="' + esc(v.memo || '') + '" /></div>'
-          + '<p class="form-error" id="f-error"></p>'
+          + '<p class="form-error" id="f-error" role="status"></p>'
           + '<div class="form-actions"><button class="btn btn-ghost" id="f-cancel">キャンセル</button><button class="btn btn-primary" id="f-save">保存する</button></div>'
           + (isEdit ? '<div class="form-actions"><button class="btn btn-danger" id="f-delete">この支出を削除</button></div>' : '')
         );
-        function numVal(el) {
-          if (!el) return null;
-          var n = parseInt(String(el.value).replace(/[^0-9]/g, ''), 10);
-          return isNaN(n) ? null : n;
-        }
+        function numVal(el, maximum) { return parseWholeNumber(el.value, 0, maximum); }
         /* 既存値の反映（新規は％=50/50、金額=空欄から開始） */
         $('f-pct-w').value = v.splitPctWataru != null ? v.splitPctWataru : 50;
         $('f-pct-y').value = v.splitPctWataru != null ? 100 - (Number(v.splitPctWataru) || 0) : 50;
@@ -1339,11 +1558,11 @@ service cloud.firestore {
           $('f-split-pct').classList.toggle('hidden', draft.splitMode !== 'percent');
           $('f-split-amt').classList.toggle('hidden', draft.splitMode !== 'amount');
         }
-        function totalAmount() { return numVal($('f-amount')) || 0; }
+        function totalAmount() { return parseWholeNumber($('f-amount').value, 1); }
         function syncAmtNote() {
           var t = totalAmount(), w = numVal($('f-amt-w')), y = numVal($('f-amt-y'));
           var note = $('f-amt-note');
-          if (w != null && y != null && t > 0) {
+          if (w != null && y != null && t != null && Number.isSafeInteger(w + y)) {
             note.textContent = '現在の合計 ' + yen(w + y) + ' ／ 支出額 ' + yen(t) + (w + y === t ? '（一致しています）' : '（一致していません）');
           } else {
             note.textContent = '二人の合計が支出額と一致するように入力してください。片方を入力すると、残りが自動で入ります。';
@@ -1353,27 +1572,27 @@ service cloud.firestore {
         bindPickGroup($('f-payers'), function (id) { draft.payer = id; syncSplitUI(); });
         bindPickGroup($('f-splitmodes'), function (id) { draft.splitMode = id; syncSplitUI(); syncAmtNote(); });
         $('f-pct-w').addEventListener('input', function () {
-          var n = numVal($('f-pct-w'));
-          if (n != null) $('f-pct-y').value = Math.min(100, Math.max(0, 100 - n));
+          var n = numVal($('f-pct-w'), 100);
+          if (n != null) $('f-pct-y').value = 100 - n;
         });
         $('f-pct-y').addEventListener('input', function () {
-          var n = numVal($('f-pct-y'));
-          if (n != null) $('f-pct-w').value = Math.min(100, Math.max(0, 100 - n));
+          var n = numVal($('f-pct-y'), 100);
+          if (n != null) $('f-pct-w').value = 100 - n;
         });
         $('f-amt-w').addEventListener('input', function () {
           var n = numVal($('f-amt-w')), t = totalAmount();
-          if (n != null && t > 0) $('f-amt-y').value = Math.max(0, t - n);
+          if (n != null && t != null && n <= t) $('f-amt-y').value = t - n;
           syncAmtNote();
         });
         $('f-amt-y').addEventListener('input', function () {
           var n = numVal($('f-amt-y')), t = totalAmount();
-          if (n != null && t > 0) $('f-amt-w').value = Math.max(0, t - n);
+          if (n != null && t != null && n <= t) $('f-amt-w').value = t - n;
           syncAmtNote();
         });
         $('f-amount').addEventListener('input', function () {
           if (draft.splitMode === 'amount') {
             var w = numVal($('f-amt-w')), t = totalAmount();
-            if (w != null && t > 0) $('f-amt-y').value = Math.max(0, t - w);
+            if (w != null && t != null && w <= t) $('f-amt-y').value = t - w;
           }
           syncAmtNote();
         });
@@ -1382,9 +1601,9 @@ service cloud.firestore {
         $('f-cancel').addEventListener('click', closeSheet);
         $('f-save').addEventListener('click', function () {
           var date = $('f-date').value;
-          var amount = parseInt(String($('f-amount').value).replace(/[^0-9]/g, ''), 10);
+          var amount = totalAmount();
           if (!date) { $('f-error').textContent = '日付を入力してください。'; return; }
-          if (!amount || amount <= 0) { $('f-error').textContent = '金額を入力してください。'; return; }
+          if (amount == null) { $('f-error').textContent = '金額は1円以上の半角数字で入力してください。'; return; }
           var data = {
             date: date, category: draft.category, amount: amount, payer: draft.payer, memo: $('f-memo').value.trim(),
             splitMode: null, splitPctWataru: null, splitAmtWataru: null, splitAmtYuna: null
@@ -1392,43 +1611,50 @@ service cloud.firestore {
           if (draft.payer === 'split') {
             data.splitMode = draft.splitMode;
             if (draft.splitMode === 'percent') {
-              var pw = numVal($('f-pct-w')), py = numVal($('f-pct-y'));
-              if (pw == null || py == null || pw < 0 || pw > 100 || py < 0 || py > 100 || pw + py !== 100) {
-                $('f-error').textContent = '割合は、わたるとゆなの合計が100%になるよう入力してください。';
+              var pw = numVal($('f-pct-w'), 100), py = numVal($('f-pct-y'), 100);
+              if (pw == null || py == null || pw + py !== 100) {
+                $('f-error').textContent = '割合は0〜100の整数で、二人の合計が100%になるように入力してください。';
                 return;
               }
               data.splitPctWataru = pw;
             } else if (draft.splitMode === 'amount') {
               var aw = numVal($('f-amt-w')), ay = numVal($('f-amt-y'));
-              if (aw == null || ay == null || aw < 0 || ay < 0) {
-                $('f-error').textContent = '二人それぞれの負担額を入力してください。';
+              if (aw == null || ay == null) {
+                $('f-error').textContent = '二人それぞれの負担額を0円以上の半角数字で入力してください。';
                 return;
               }
-              if (aw + ay !== amount) {
-                $('f-error').textContent = '負担額の合計（' + yen(aw + ay) + '）が支出額（' + yen(amount) + '）と一致していません。';
+              if (aw !== amount - ay) {
+                $('f-error').textContent = '二人の負担額の合計を支出額（' + yen(amount) + '）に合わせてください。';
                 return;
               }
               data.splitAmtWataru = aw;
               data.splitAmtYuna = ay;
             }
           }
-          if (isEdit) backend.updateExpense(existing.id, data); else backend.addExpense(data);
-          state.viewMonth = monthKeyOf(date);
-          closeSheet();
+          runWrite($('f-save'), $('f-error'), function () {
+            return isEdit ? backend.updateExpense(existing.id, data) : backend.addExpense(data);
+          }, function () {
+            state.viewMonth = monthKeyOf(date);
+            closeSheet();
+            renderAll();
+          });
         });
         if (isEdit) {
           var delBtn = $('f-delete'), armed = false;
           delBtn.addEventListener('click', function () {
             if (!armed) { armed = true; delBtn.classList.add('armed'); delBtn.textContent = '本当に削除しますか？（もう一度タップで削除）'; return; }
-            backend.deleteExpense(existing.id);
-            closeSheet();
+            runWrite(delBtn, $('f-error'), function () { return backend.deleteExpense(existing.id); }, closeSheet, '削除中…');
           });
         }
       }
 
       function openPlanForm(existing, presetDate) {
         var isEdit = !!existing;
-        var v = existing || { date: presetDate || todayStr(), title: '', who: 'both', time: '', memo: '' };
+        var defaultDate = state.viewMonth === currentMonthKey() ? todayStr() : state.viewMonth + '-01';
+        var v = existing || {
+          date: presetDate || defaultDate, title: '', time: '', memo: '',
+          who: state.planFilter === 'all' ? 'both' : state.planFilter
+        };
         var draft = { who: v.who };
         openSheet(
           '<h2>' + (isEdit ? '予定を編集' : '予定を追加') + '</h2>'
@@ -1437,7 +1663,7 @@ service cloud.firestore {
           + '<div class="field"><label>だれの予定</label><div class="segmented" id="p-who">' + pickGroupHTML(PLAN_WHO, draft.who, true) + '</div></div>'
           + '<div class="field"><label for="p-time">時刻（任意）</label><input type="time" id="p-time" value="' + esc(v.time || '') + '" /></div>'
           + '<div class="field"><label for="p-memo">メモ（任意）</label><input type="text" id="p-memo" value="' + esc(v.memo || '') + '" /></div>'
-          + '<p class="form-error" id="p-error"></p>'
+          + '<p class="form-error" id="p-error" role="status"></p>'
           + '<div class="form-actions"><button class="btn btn-ghost" id="p-cancel">キャンセル</button><button class="btn btn-primary" id="p-save">保存する</button></div>'
           + (isEdit ? '<div class="form-actions"><button class="btn btn-danger" id="p-delete">この予定を削除</button></div>' : '')
         );
@@ -1449,15 +1675,15 @@ service cloud.firestore {
           if (!date) { $('p-error').textContent = '日付を入力してください。'; return; }
           if (!title) { $('p-error').textContent = '予定の内容を入力してください。'; return; }
           var data = { date: date, title: title, who: draft.who, time: $('p-time').value || '', memo: $('p-memo').value.trim() };
-          if (isEdit) backend.updatePlan(existing.id, data); else backend.addPlan(data);
-          closeSheet();
+          runWrite($('p-save'), $('p-error'), function () {
+            return isEdit ? backend.updatePlan(existing.id, data) : backend.addPlan(data);
+          }, closeSheet);
         });
         if (isEdit) {
           var delBtn = $('p-delete'), armed = false;
           delBtn.addEventListener('click', function () {
             if (!armed) { armed = true; delBtn.classList.add('armed'); delBtn.textContent = '本当に削除しますか？（もう一度タップで削除）'; return; }
-            backend.deletePlan(existing.id);
-            closeSheet();
+            runWrite(delBtn, $('p-error'), function () { return backend.deletePlan(existing.id); }, closeSheet, '削除中…');
           });
         }
       }
@@ -1472,8 +1698,8 @@ service cloud.firestore {
           $('panel-' + name).classList.toggle('hidden', name !== tab);
         });
         $('fab').classList.toggle('hidden', !(tab === 'expenses' || tab === 'plans'));
-        if (tab === 'settings') { settingsModeDraft = state.settings.leftoverMode; renderSettings(); }
-        if (tab === 'analysis') renderAnalysis();
+        if (tab === 'settings' && state.dataReady) renderSettings();
+        if (tab === 'analysis' && state.dataReady) renderAnalysis();
       }
       Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
         t.addEventListener('click', function () { setTab(t.getAttribute('data-tab')); });
@@ -1483,7 +1709,8 @@ service cloud.firestore {
       $('this-month').addEventListener('click', function () { state.viewMonth = currentMonthKey(); renderAll(); });
       $('btn-goto-settings').addEventListener('click', function () { setTab('settings'); });
       $('fab').addEventListener('click', function () {
-        if (state.tab === 'plans') openPlanForm(null); else openExpenseForm(null);
+        if (state.tab === 'plans') openPlanForm(null, state.planView === 'calendar' ? state.calDay : null);
+        else openExpenseForm(null);
       });
       Array.prototype.forEach.call(document.querySelectorAll('.vt-btn'), function (b) {
         b.addEventListener('click', function () {
@@ -1500,28 +1727,41 @@ service cloud.firestore {
           renderPlans();
         });
       });
-      Array.prototype.forEach.call(document.querySelectorAll('.radio-card'), function (rc) {
+      $('set-budget').addEventListener('input', function () {
+        budgetDraft.amount = $('set-budget').value;
+        budgetDraft.dirty = true;
+        $('settings-saved').textContent = '';
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'), function (rc) {
         rc.addEventListener('click', function () {
-          settingsModeDraft = rc.getAttribute('data-mode');
-          Array.prototype.forEach.call(document.querySelectorAll('.radio-card'), function (x) {
-            x.classList.toggle('active', x === rc);
-          });
+          budgetDraft.mode = rc.getAttribute('data-mode');
+          budgetDraft.dirty = true;
+          $('settings-saved').textContent = '';
+          renderSettings();
         });
       });
       $('btn-save-settings').addEventListener('click', function () {
-        var budget = parseInt(String($('set-budget').value).replace(/[^0-9]/g, ''), 10) || 0;
-        var s = {
-          budget: budget,
-          leftoverMode: settingsModeDraft || state.settings.leftoverMode,
-          startMonth: state.settings.startMonth || currentMonthKey()
-        };
-        backend.saveSettings(s);
-        $('settings-saved').textContent = '保存しました。';
-        setTimeout(function () { $('settings-saved').textContent = ''; }, 3000);
+        var status = $('settings-saved');
+        var amount = $('set-budget').value;
+        var budget = parseWholeNumber(amount, 0);
+        if (budget == null) { status.textContent = '目標金額は0円以上の整数で入力してください。'; return; }
+        var draft = budgetDraft;
+        var mode = draft.mode;
+        draft.amount = amount;
+        draft.dirty = true;
+        runWrite($('btn-save-settings'), status, function () {
+          return backend.saveSettings(draft.month, { budget: budget, leftoverMode: mode });
+        }, function () {
+          if (budgetDraft === draft && draft.amount === amount && draft.mode === mode) draft.dirty = false;
+          status.textContent = monthLabel(draft.month) + 'からの予算を保存しました。';
+        });
       });
 
       function startDemo() {
         teardownFirebaseListeners();
+        clearWriteUI();
+        loadDisplayPreferences(null);
+        $('sync-error').classList.add('hidden');
         state.mode = 'demo';
         state.user = null;
         state.dataReady = false;
@@ -1530,12 +1770,36 @@ service cloud.firestore {
         backend.start(applyData);
       }
       function teardownFirebaseListeners() {
+        fb.listenGeneration++;
         fb.unsubs.forEach(function (u) { try { u(); } catch (e) {} });
         fb.unsubs = [];
       }
+      function startFirebaseListeners() {
+        teardownFirebaseListeners();
+        if (!backend || state.mode !== 'firebase') return;
+        $('sync-error').classList.add('hidden');
+        $('btn-retry-sync').classList.add('hidden');
+        if (fb.requireServerRead) {
+          $('load-status-title').textContent = 'アクセス権限を確認しています';
+          $('load-error-message').textContent = 'インターネットに接続すると、共有データを読み込みます。';
+          showScreen('screen-load-error');
+        } else if (!state.dataReady) {
+          showScreen('screen-loading');
+        }
+        backend.start(applyData);
+      }
+      $('btn-retry-load').addEventListener('click', startFirebaseListeners);
+      $('btn-retry-sync').addEventListener('click', startFirebaseListeners);
+      $('btn-switch-account').addEventListener('click', function () {
+        fb.auth.signOut().catch(function (err) {
+          $('load-error-message').textContent = errorMessage(err, 'ログアウトできませんでした。');
+        });
+      });
       $('btn-demo-setup').addEventListener('click', startDemo);
       $('btn-demo-login').addEventListener('click', startDemo);
       $('btn-exit-demo').addEventListener('click', function () {
+        clearWriteUI();
+        loadDisplayPreferences(null);
         backend = null; state.mode = null; state.dataReady = false;
         $('demo-banner').classList.add('hidden');
         showScreen(firebaseConfigured() ? 'screen-login' : 'screen-setup');
@@ -1549,6 +1813,7 @@ service cloud.firestore {
         errEl.classList.add('hidden');
         if (!fb.auth) { errEl.textContent = 'Firebase SDKを読み込めませんでした。通信環境を確認して再読み込みしてください。'; errEl.classList.remove('hidden'); return; }
         var provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
         fb.auth.signInWithPopup(provider).catch(function (err) {
           if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment' || err.code === 'auth/cancelled-popup-request')) {
             fb.auth.signInWithRedirect(provider);
@@ -1586,20 +1851,23 @@ service cloud.firestore {
         if (fb.auth.getRedirectResult) fb.auth.getRedirectResult().catch(function () {});
         showScreen('screen-loading');
         fb.auth.onAuthStateChanged(function (user) {
-          teardownFirebaseListeners();
+          clearWriteUI();
+          loadDisplayPreferences(user && user.uid);
           if (!user) {
+            teardownFirebaseListeners();
             state.user = null; state.mode = null; state.dataReady = false; backend = null;
             showScreen('screen-login');
             return;
           }
+          // Firestore can replay data from its in-memory cache when another account signs in.
+          if (fb.lastUid && fb.lastUid !== user.uid) fb.requireServerRead = true;
+          fb.lastUid = user.uid;
           state.user = user;
           state.mode = 'firebase';
           state.dataReady = false;
           $('demo-banner').classList.add('hidden');
-          $('sync-error').classList.add('hidden');
-          showScreen('screen-loading');
           backend = createFirebaseBackend();
-          backend.start(applyData);
+          startFirebaseListeners();
         });
       })();
     </script>
