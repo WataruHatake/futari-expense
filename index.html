@@ -151,6 +151,156 @@
           --ok-bg: color-mix(in srgb, var(--swatch-2) 14%, #1f1f22);
         }
       }
+      /* Data series use the same category and person keys in lists, calendars and charts. */
+      :root {
+        --person-both: var(--cat-food);
+        --person-wataru: var(--cat-transport);
+        --person-yuna: var(--cat-gift);
+        --person-chip-ink: #fff;
+        --cat-food: #26810d; --cat-cafe: #74975b;
+        --cat-transport: #3e4744; --cat-play: #4b9537;
+        --cat-shopping: #797d6f; --cat-travel: #285929;
+        --cat-gift: #557832; --cat-other: #8e9788;
+      }
+      :root[data-color-scheme="dark"] {
+        --person-chip-ink: #141317;
+        --cat-food: #65bf45; --cat-cafe: #b7cf9e;
+        --cat-transport: #959fa1; --cat-play: #92c95e;
+        --cat-shopping: #b0b29c; --cat-travel: #77ae87;
+        --cat-gift: #cedb79; --cat-other: #8f9684;
+      }
+      :root[data-palette="monochrome"] {
+        --cat-food: #535355; --cat-cafe: #909095;
+        --cat-transport: #1c1c1e; --cat-play: #77777e;
+        --cat-shopping: #5f5f64; --cat-travel: #49494e;
+        --cat-gift: #727277; --cat-other: #83838a;
+      }
+      :root[data-palette="monochrome"][data-color-scheme="dark"] {
+        --cat-food: #e3e3e5; --cat-cafe: #8c8c91;
+        --cat-transport: #7e7e83; --cat-play: #b6b6bc;
+        --cat-shopping: #c9c9ce; --cat-travel: #9d9da4;
+        --cat-gift: #f7f7f9; --cat-other: #aaaaae;
+      }
+      :root[data-palette="cocoa-dusk"] {
+        --cat-food: #794c32; --cat-cafe: #ad744c;
+        --cat-transport: #4a3839; --cat-play: #af6659;
+        --cat-shopping: #82657f; --cat-travel: #896d28;
+        --cat-gift: #697343; --cat-other: #958574;
+      }
+      :root[data-palette="cocoa-dusk"][data-color-scheme="dark"] {
+        --cat-food: #dda177; --cat-cafe: #e3ba8e;
+        --cat-transport: #9c8790; --cat-play: #e99c8b;
+        --cat-shopping: #c79db6; --cat-travel: #c7b16f;
+        --cat-gift: #c1d28e; --cat-other: #a6988d;
+      }
+      :root[data-palette="blue-horizon"] {
+        --cat-food: #38608e; --cat-cafe: #7891a7;
+        --cat-transport: #293b5d; --cat-play: #357d9d;
+        --cat-shopping: #7067a2; --cat-travel: #476f73;
+        --cat-gift: #665995; --cat-other: #82858e;
+      }
+      :root[data-palette="blue-horizon"][data-color-scheme="dark"] {
+        --cat-food: #87b4ef; --cat-cafe: #adcbdc;
+        --cat-transport: #889acc; --cat-play: #67c9eb;
+        --cat-shopping: #b5a0e7; --cat-travel: #86c6bb;
+        --cat-gift: #c3b2e8; --cat-other: #a4a6b0;
+      }
+      :root[data-palette="blush-harmony"] {
+        --cat-food: #b74744; --cat-cafe: #639395;
+        --cat-transport: #344e56; --cat-play: #bb7752;
+        --cat-shopping: #96708a; --cat-travel: #708149;
+        --cat-gift: #297974; --cat-other: #93837e;
+      }
+      :root[data-palette="blush-harmony"][data-color-scheme="dark"] {
+        --cat-food: #ff9788; --cat-cafe: #9ac9ca;
+        --cat-transport: #86a5af; --cat-play: #edab73;
+        --cat-shopping: #cf9bbf; --cat-travel: #b1c38a;
+        --cat-gift: #70ceb9; --cat-other: #c9bcb4;
+      }
+      :root[data-palette="violet-dream"] {
+        --cat-food: #6751ac; --cat-cafe: #b577a6;
+        --cat-transport: #40365e; --cat-play: #916fd1;
+        --cat-shopping: #9e5785; --cat-travel: #476b93;
+        --cat-gift: #8947a1; --cat-other: #8b8598;
+      }
+      :root[data-palette="violet-dream"][data-color-scheme="dark"] {
+        --cat-food: #b5a1ff; --cat-cafe: #e4a3cd;
+        --cat-transport: #9891b2; --cat-play: #cb8dff;
+        --cat-shopping: #e289b4; --cat-travel: #86b6d9;
+        --cat-gift: #f4b7ff; --cat-other: #b8b1c9;
+      }
+      :root[data-palette="cotton-bloom"] {
+        --cat-food: #b03d6b; --cat-cafe: #b77a67;
+        --cat-transport: #56354f; --cat-play: #d46885;
+        --cat-shopping: #a8759c; --cat-travel: #826378;
+        --cat-gift: #ae564e; --cat-other: #9b838c;
+      }
+      :root[data-palette="cotton-bloom"][data-color-scheme="dark"] {
+        --cat-food: #f59bb5; --cat-cafe: #f4c1ab;
+        --cat-transport: #b78cae; --cat-play: #ff82aa;
+        --cat-shopping: #dea5d0; --cat-travel: #c2a6c8;
+        --cat-gift: #f4a18e; --cat-other: #bba7af;
+      }
+      :root[data-palette="earthy-moss"] {
+        --cat-food: #4e7354; --cat-cafe: #948154;
+        --cat-transport: #39463c; --cat-play: #719257;
+        --cat-shopping: #9c725d; --cat-travel: #727842;
+        --cat-gift: #487476; --cat-other: #8c8f78;
+      }
+      :root[data-palette="earthy-moss"][data-color-scheme="dark"] {
+        --cat-food: #a6cfac; --cat-cafe: #d3ba86;
+        --cat-transport: #8da895; --cat-play: #b3d980;
+        --cat-shopping: #d4a68c; --cat-travel: #b7c278;
+        --cat-gift: #8cc6c6; --cat-other: #c2c5a7;
+      }
+      :root[data-palette="crystal-mist"] {
+        --cat-food: #36717f; --cat-cafe: #7698ae;
+        --cat-transport: #314458; --cat-play: #558e98;
+        --cat-shopping: #8b75a0; --cat-travel: #636e9b;
+        --cat-gift: #68578a; --cat-other: #879594;
+      }
+      :root[data-palette="crystal-mist"][data-color-scheme="dark"] {
+        --cat-food: #8ed1dc; --cat-cafe: #b3d4f2;
+        --cat-transport: #8aa4b8; --cat-play: #71bac7;
+        --cat-shopping: #c9aedb; --cat-travel: #a9b3e1;
+        --cat-gift: #d5baf5; --cat-other: #b5c5c7;
+      }
+      :root[data-palette="candy-pop"] {
+        --cat-food: #8058a3; --cat-cafe: #c67d9c;
+        --cat-transport: #4b416c; --cat-play: #d67a66;
+        --cat-shopping: #8b7fc0; --cat-travel: #487d90;
+        --cat-gift: #ae476f; --cat-other: #998b9b;
+      }
+      :root[data-palette="candy-pop"][data-color-scheme="dark"] {
+        --cat-food: #c9adff; --cat-cafe: #fcc2db;
+        --cat-transport: #9b8cca; --cat-play: #ffb6a2;
+        --cat-shopping: #aaa0ed; --cat-travel: #92ccd9;
+        --cat-gift: #ff93bc; --cat-other: #cabdcf;
+      }
+      :root[data-palette="midnight-linen"] {
+        --cat-food: #345780; --cat-cafe: #9b8674;
+        --cat-transport: #2a3441; --cat-play: #687d89;
+        --cat-shopping: #8c6753; --cat-travel: #536e71;
+        --cat-gift: #706452; --cat-other: #8e8a83;
+      }
+      :root[data-palette="midnight-linen"][data-color-scheme="dark"] {
+        --cat-food: #81a6d1; --cat-cafe: #d7c4b4;
+        --cat-transport: #8e9bad; --cat-play: #adc5d2;
+        --cat-shopping: #cba58e; --cat-travel: #8ab7b6;
+        --cat-gift: #e5d7c2; --cat-other: #bbb9b4;
+      }
+      :root[data-palette="rosy-overcast"] {
+        --cat-food: #855d6e; --cat-cafe: #ab8191;
+        --cat-transport: #493b4b; --cat-play: #b77678;
+        --cat-shopping: #94739f; --cat-travel: #776e8c;
+        --cat-gift: #935740; --cat-other: #948b90;
+      }
+      :root[data-palette="rosy-overcast"][data-color-scheme="dark"] {
+        --cat-food: #cea3b4; --cat-cafe: #e2b7c8;
+        --cat-transport: #a28eaa; --cat-play: #eeabad;
+        --cat-shopping: #cbaade; --cat-travel: #b5a9ce;
+        --cat-gift: #e4b09d; --cat-other: #c6bac1;
+      }
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
       body {
@@ -356,7 +506,7 @@
       .chip .dot { width: 9px; height: 9px; border-radius: 50%; }
       .chip.active { background: var(--green); border-color: var(--green); color: #fff; }
       :root[data-color-scheme="dark"] .chip.active { color: #0e140c; }
-      .chip.active .dot { background: #fff !important; }
+      .chip.active .dot { box-shadow: 0 0 0 2px currentColor; }
 
       /* ---------- plans view toggle & calendar ---------- */
       .view-toggle {
@@ -402,7 +552,7 @@
       .cal-chips { display: flex; flex-direction: column; gap: 2px; width: 100%; }
       .cal-chip {
         display: block; width: 100%; padding: 1px 4px; border-radius: 3px;
-        color: #fff; font-size: 10.5px; font-weight: 700; line-height: 1.45;
+        color: var(--person-chip-ink); font-size: 10.5px; font-weight: 700; line-height: 1.45;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
       .cal-more { font-size: 10px; color: var(--ink-3); font-weight: 700; padding-left: 2px; }
@@ -418,13 +568,13 @@
       .legend-row:last-child { border-bottom: none; }
       .legend-row .amt { margin-left: auto; font-weight: 700; }
       .legend-row .pct { color: var(--ink-3); font-size: 12.5px; width: 46px; text-align: right; }
+      .budget-target { stroke: var(--green-deep); filter: drop-shadow(0 1px 0 var(--card)); }
       .burden-row { margin-bottom: 14px; }
       .burden-row:last-child { margin-bottom: 0; }
       .burden-head { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 5px; }
       .burden-head b { font-size: 15px; }
       .bar-track { height: 12px; background: var(--green-wash); border-radius: 999px; overflow: hidden; }
-      .bar-fill { height: 100%; background: var(--green); border-radius: 999px; }
-      .bar-fill.alt { background: var(--ink-2); }
+      .bar-fill { height: 100%; border-radius: 999px; }
       .settle { margin-top: 12px; font-size: 14px; background: var(--ok-bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 
       /* ---------- forms / sheet ---------- */
@@ -679,9 +829,9 @@ service cloud.firestore {
         </div>
         <div class="chips" id="plan-filters">
           <button class="chip active" data-filter="all">すべて</button>
-          <button class="chip" data-filter="both"><span class="dot" style="background:#26890d"></span>二人</button>
-          <button class="chip" data-filter="wataru"><span class="dot" style="background:#4c514c"></span>わたる</button>
-          <button class="chip" data-filter="yuna"><span class="dot" style="background:#77b568"></span>ゆな</button>
+          <button class="chip" data-filter="both"><span class="dot" style="background:var(--person-both)"></span>二人</button>
+          <button class="chip" data-filter="wataru"><span class="dot" style="background:var(--person-wataru)"></span>わたる</button>
+          <button class="chip" data-filter="yuna"><span class="dot" style="background:var(--person-yuna)"></span>ゆな</button>
         </div>
         <div id="plan-list"></div>
         <div class="empty hidden" id="plan-empty">
@@ -809,14 +959,14 @@ service cloud.firestore {
 
       /* ================= 定数 ================= */
       var CATEGORIES = [
-        { id: 'food',      name: '食事',       color: '#26890d' },
-        { id: 'cafe',      name: 'カフェ',     color: '#aed3a4' },
-        { id: 'transport', name: '交通',       color: '#404040' },
-        { id: 'play',      name: '遊び',       color: '#4fa33c' },
-        { id: 'shopping',  name: '買い物',     color: '#8a8f85' },
-        { id: 'travel',    name: '旅行',       color: '#1e5c07' },
-        { id: 'gift',      name: 'プレゼント', color: '#77b568' },
-        { id: 'other',     name: 'その他',     color: '#c9cdc4' }
+        { id: 'food',      name: '食事',       color: 'var(--cat-food)' },
+        { id: 'cafe',      name: 'カフェ',     color: 'var(--cat-cafe)' },
+        { id: 'transport', name: '交通',       color: 'var(--cat-transport)' },
+        { id: 'play',      name: '遊び',       color: 'var(--cat-play)' },
+        { id: 'shopping',  name: '買い物',     color: 'var(--cat-shopping)' },
+        { id: 'travel',    name: '旅行',       color: 'var(--cat-travel)' },
+        { id: 'gift',      name: 'プレゼント', color: 'var(--cat-gift)' },
+        { id: 'other',     name: 'その他',     color: 'var(--cat-other)' }
       ];
       var PAYERS = [
         { id: 'wataru', name: 'わたる' },
@@ -824,9 +974,9 @@ service cloud.firestore {
         { id: 'split',  name: '割り勘' }
       ];
       var PLAN_WHO = [
-        { id: 'both',   name: '二人',   color: '#26890d', chip: '#26890d' },
-        { id: 'wataru', name: 'わたる', color: '#4c514c', chip: '#4c514c' },
-        { id: 'yuna',   name: 'ゆな',   color: '#77b568', chip: '#3f7d33' }
+        { id: 'both',   name: '二人',   color: 'var(--person-both)' },
+        { id: 'wataru', name: 'わたる', color: 'var(--person-wataru)' },
+        { id: 'yuna',   name: 'ゆな',   color: 'var(--person-yuna)' }
       ];
       var WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
       var ICON_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>';
@@ -1318,7 +1468,7 @@ service cloud.firestore {
         var who = whoById(p.who);
         var sub = (p.time ? p.time + ' ' : '') + (p.memo || '');
         return '<button class="row" data-plan="' + esc(p.id) + '">'
-          + '<span class="tag"><span class="dot" style="background:' + who.color + ';color:' + who.color + '"></span>' + esc(who.name) + '</span>'
+          + '<span class="tag"><span class="dot" style="background:' + who.color + '"></span>' + esc(who.name) + '</span>'
           + '<span class="row-main"><span class="row-title">' + esc(p.title) + '</span>'
           + (sub ? '<span class="row-sub">' + esc(sub) + '</span>' : '')
           + '</span></button>';
@@ -1391,7 +1541,7 @@ service cloud.firestore {
           var ps = plansOn(c.date);
           var chips = '';
           ps.slice(0, 3).forEach(function (p) {
-            chips += '<span class="cal-chip" style="background:' + whoById(p.who).chip + '">' + esc((p.time ? p.time + ' ' : '') + p.title) + '</span>';
+            chips += '<span class="cal-chip" style="background:' + whoById(p.who).color + '">' + esc((p.time ? p.time + ' ' : '') + p.title) + '</span>';
           });
           if (ps.length > 3) chips += '<span class="cal-more">+' + (ps.length - 3) + '件</span>';
           var dowCls = idx % 7 === 0 ? ' sun' : idx % 7 === 6 ? ' sat' : '';
@@ -1488,12 +1638,12 @@ service cloud.firestore {
           bars += '<text x="' + (x + bw / 2) + '" y="' + (base + 24) + '" text-anchor="middle" font-size="15" fill="var(--ink-2)">' + monthShort(m) + '</text>';
           if (goals[idx] > 0) {
             var by = base - (goals[idx] / maxV) * chartH;
-            budgetLine += '<line x1="' + x + '" y1="' + by + '" x2="' + (x + bw) + '" y2="' + by + '" stroke="#c0271b" stroke-width="1.6" stroke-dasharray="6 5"><title>' + monthLabel(m) + 'の目標 ' + yen(goals[idx]) + '</title></line>';
+            budgetLine += '<line x1="' + x + '" y1="' + by + '" x2="' + (x + bw) + '" y2="' + by + '" class="budget-target" stroke-width="1.6" stroke-dasharray="6 5"><title>' + monthLabel(m) + 'の目標 ' + yen(goals[idx]) + '</title></line>';
           }
         });
         $('bars-area').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="月ごとの支出推移グラフ">'
           + '<line x1="12" y1="' + base + '" x2="' + (W - 8) + '" y2="' + base + '" stroke="var(--line)" stroke-width="1.5"/>'
-          + bars + budgetLine + '</svg>' + (budgetLine ? '<p class="small">赤い破線は各月の目標金額です。</p>' : '');
+          + bars + budgetLine + '</svg>' + (budgetLine ? '<p class="small">破線は各月の目標金額です。</p>' : '');
 
         /* 払った人 */
         var burden = { wataru: 0, yuna: 0 };
@@ -1515,12 +1665,12 @@ service cloud.firestore {
           }
         }
         $('burden-area').innerHTML =
-          burdenRow('わたる', burden.wataru, bmax, '') +
-          burdenRow('ゆな', burden.yuna, bmax, ' alt') +
+          burdenRow('wataru') + burdenRow('yuna') +
           '<p class="small">均等割りで余る1円は、わたるの負担に含めます。</p>' + settle;
-        function burdenRow(name, v, mx, cls) {
-          return '<div class="burden-row"><div class="burden-head"><span>' + name + '</span><b>' + yen(v) + '</b></div>'
-            + '<div class="bar-track"><div class="bar-fill' + cls + '" style="width:' + (v / mx * 100) + '%"></div></div></div>';
+        function burdenRow(id) {
+          var person = whoById(id);
+          return '<div class="burden-row"><div class="burden-head"><span>' + person.name + '</span><b>' + yen(burden[id]) + '</b></div>'
+            + '<div class="bar-track"><div class="bar-fill" style="background:' + person.color + ';width:' + (burden[id] / bmax * 100) + '%"></div></div></div>';
         }
       }
       function shortYen(v) {
