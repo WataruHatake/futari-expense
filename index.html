@@ -765,6 +765,7 @@ service cloud.firestore {
             </select>
           </div>
           <p class="small" id="pref-status" role="status"></p>
+          <button type="button" class="btn btn-ghost btn-block" id="btn-reload-page">ページを再読み込み</button>
         </div>
         <div class="card">
           <h2>アカウントと同期</h2>
@@ -1057,8 +1058,10 @@ service cloud.firestore {
           if (cancel) cancel.textContent = cancelLabel;
           status.classList.remove('write-pending');
           pendingWrites.delete(button);
+          $('btn-reload-page').disabled = pendingWrites.size > 0;
         }
         pendingWrites.set(button, unlock);
+        $('btn-reload-page').disabled = true;
         locked.forEach(function (el) { el.disabled = true; });
         if (cancel) cancel.textContent = '閉じる（送信は継続）';
         status.classList.remove('write-error');
@@ -1919,6 +1922,18 @@ service cloud.firestore {
           if (budgetDraft === draft && draft.amount === amount && draft.mode === mode) draft.dirty = false;
           status.textContent = monthLabel(draft.month) + 'からの予算を保存しました。';
         });
+      });
+
+      $('btn-reload-page').addEventListener('click', function () {
+        var warning = '';
+        if (state.mode === 'demo') warning = '再読み込みするとデモで入力した内容は消えます。';
+        else if (budgetDraft && budgetDraft.dirty) warning = '再読み込みすると未保存の予算設定は失われます。';
+        if (warning && !window.confirm(warning + '再読み込みしますか？')) return;
+
+        // ホーム画面で開いたままの古いHTMLを端末のキャッシュから再利用しないようにする。
+        var url = new URL(window.location.href);
+        url.searchParams.set('_reload', String(Date.now()));
+        window.location.replace(url.href);
       });
 
       function startDemo() {

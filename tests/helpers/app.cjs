@@ -235,7 +235,7 @@ function makeFirebase({ user, rejectInitialReads, records: seed = {} }) {
 
 const defaultUser = { uid: 'alpha', displayName: 'A' };
 async function startApp({ user = defaultUser, storage = makeStorage(), records, rejectInitialReads = false,
-                          darkMode = false } = {}) {
+                          darkMode = false, confirm, replace, href = 'https://example.test/futari-expense/' } = {}) {
   const document = new Element('document');
   parse(document, markup);
   document.documentElement = document.querySelector('html');
@@ -254,6 +254,7 @@ async function startApp({ user = defaultUser, storage = makeStorage(), records, 
   };
   const globals = {
     document, localStorage: storage, firebase: sdk, Date: Clock,
+    URL, confirm, location: { href, replace },
     matchMedia: () => media,
     setTimeout: () => 0, clearTimeout() {}
   };

@@ -164,6 +164,84 @@ test('the demo changes only the current session', async () => {
   assert.ok(app.visible('panel-expenses'));
 });
 
+test('reload runs immediately for a signed-in account with no pending changes', async t => {
+  const replace = t.mock.fn();
+  const confirm = t.mock.fn();
+  const href = 'https://example.test/futari-expense/?filter=food&_reload=old#settings';
+  const app = await startApp({ replace, confirm, href });
+  app.tab('settings');
+  assert.ok(app.visible('btn-reload-page'));
+  app.byId('btn-reload-page').click();
+  assert.equal(confirm.mock.callCount(), 0);
+  assert.equal(replace.mock.callCount(), 1);
+  const next = new URL(replace.mock.calls[0].arguments[0]);
+  assert.equal(next.origin + next.pathname, 'https://example.test/futari-expense/');
+  assert.equal(next.searchParams.get('filter'), 'food');
+  assert.equal(next.hash, '#settings');
+  assert.equal(next.searchParams.getAll('_reload').length, 1);
+  assert.match(next.searchParams.get('_reload'), /^\d+$/);
+});
+
+test('reload lets the user keep or discard an unsaved budget', async t => {
+  const replace = t.mock.fn();
+  const confirm = t.mock.fn(() => false);
+  const app = await startApp({ replace, confirm });
+  app.tab('settings');
+  app.input('set-budget', '24000');
+  app.byId('btn-reload-page').click();
+  assert.equal(confirm.mock.callCount(), 1);
+  assert.equal(replace.mock.callCount(), 0);
+  assert.equal(app.byId('set-budget').value, '24000');
+  confirm.mock.mockImplementation(() => true);
+  app.byId('btn-reload-page').click();
+  assert.equal(confirm.mock.callCount(), 2);
+  assert.equal(replace.mock.callCount(), 1);
+  assert.equal(app.control.writes.length, 0);
+});
+
+test('reload stays disabled until all pending writes settle, including rejected writes', async t => {
+  const replace = t.mock.fn();
+  const app = await startApp({ replace });
+  app.tab('settings');
+  app.input('set-budget', '24000');
+  const budgetWrite = app.control.holdNextWrite();
+  app.byId('btn-save-settings').click();
+  const reloadButton = app.byId('btn-reload-page');
+  assert.equal(reloadButton.disabled, true);
+
+  app.tab('expenses');
+  app.byId('fab').click();
+  app.input('f-amount', '100');
+  const expenseWrite = app.control.holdNextWrite();
+  app.byId('f-save').click();
+  budgetWrite.release();
+  await app.settle();
+  assert.equal(reloadButton.disabled, true);
+  reloadButton.click();
+  assert.equal(replace.mock.callCount(), 0);
+  expenseWrite.reject();
+  await app.settle();
+  assert.equal(reloadButton.disabled, false);
+  app.byId('f-cancel').click();
+  app.tab('settings');
+  reloadButton.click();
+  assert.equal(replace.mock.callCount(), 1);
+});
+
+test('demo reload asks before resetting the session, even without a budget draft', async t => {
+  const replace = t.mock.fn();
+  const confirm = t.mock.fn(() => false);
+  const app = await startApp({ user: null, replace, confirm });
+  app.byId('btn-demo-login').click();
+  app.tab('settings');
+  app.byId('btn-reload-page').click();
+  assert.equal(confirm.mock.callCount(), 1);
+  assert.equal(replace.mock.callCount(), 0);
+  confirm.mock.mockImplementation(() => true);
+  app.byId('btn-reload-page').click();
+  assert.equal(replace.mock.callCount(), 1);
+});
+
 test('adding a plan uses the visible month, selected calendar day and selected person', async () => {
   const app = await startApp();
   app.tab('plans');
