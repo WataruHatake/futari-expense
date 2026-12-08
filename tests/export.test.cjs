@@ -30,7 +30,7 @@ test('設定から全期間の実支出・予定・予算履歴を分析用JSON�
     records: {
       expenses: {
         lunch: { date: '2026-11-20', amount: 1001, category: 'food', payer: 'split', memo },
-        train: { date: '2026-12-01', amount: 1800, category: 'transport', payer: 'yuna' }
+        train: { date: '2026-12-01', amount: 1800, category: 'transport', payer: 'yuna', title: '電車', memo: '往復分' }
       },
       plans: {
         trip: { date: '2026-12-31', endDate: '2027-01-02', title: '温泉旅行', who: 'both', plannedBudget: 35000 },
@@ -56,15 +56,19 @@ test('設定から全期間の実支出・予定・予算履歴を分析用JSON�
   assert.match(files[0].blob.type, /^application\/json/);
   const text = await files[0].blob.text();
   const data = JSON.parse(text);
-  assert.equal(data.schemaVersion, 1);
+  assert.equal(data.schemaVersion, 2);
   assert.equal(data.source, 'shared');
   assert.equal(data.currency, 'JPY');
   assert.equal(data.expenses.length, 2);
   assert.equal(data.expenses.reduce((sum, e) => sum + e.amount, 0), 2801);
   const lunch = data.expenses.find(e => e.id === 'lunch');
-  assert.equal(lunch.memo, memo);
+  assert.equal(lunch.title, memo);
+  assert.equal(lunch.memo, '');
   assert.equal(lunch.category, '食事');
   assert.deepEqual(lunch.paidBy, { wataru: 501, yuna: 500 });
+  const train = data.expenses.find(e => e.id === 'train');
+  assert.equal(train.title, '電車');
+  assert.equal(train.memo, '往復分');
   assert.equal(data.plans.length, 3);
   const plans = Object.fromEntries(data.plans.map(p => [p.id, p]));
   assert.equal(plans.trip.startDate, '2026-12-31');
