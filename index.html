@@ -579,13 +579,20 @@
         padding: 1px 3px; border-radius: 2px;
         font-size: var(--cal-title-size); font-weight: 700; line-height: 1.2;
       }
-      .cal-chip { width: fit-content; max-width: 100%; gap: 2px; }
+      .cal-chip {
+        --cal-chip-space: 0.5em;
+        width: fit-content; max-width: 100%;
+        gap: max(2px, var(--cal-chip-space)); padding-inline: var(--cal-chip-space);
+      }
       .cal-holiday { background: var(--danger-bg); color: var(--danger-ink); }
       .cal-day-holiday { color: var(--danger-ink); }
       .cal-chip-title {
         flex: 1; min-width: 0; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
       .cal-chip-title-text { font-size: var(--cal-title-size); font-weight: 700; line-height: 1.2; }
+      /* Align the title around the smaller ellipsis font's midline. */
+      .cal-chip .cal-chip-title { line-height: 0; }
+      .cal-chip .cal-chip-title-text { vertical-align: middle; }
       .cal-chip-time {
         display: block; padding: 1px 2px 0;
         color: var(--ink-2); font-size: 9px; font-weight: 700; line-height: 1.2;
@@ -597,14 +604,11 @@
           border-inline: 0; border-radius: 0;
         }
         .cal-cell { padding: 5px 1px; }
-        .cal-chip { padding-inline: 2px; }
+        .cal-chip { --cal-chip-space: clamp(1px, calc(1px + (100vw - 320px) / 20), 0.5em); }
         .cal-holiday { padding-inline: 1px; }
         /* Let the ellipsis grow with the seven columns while keeping room for the title. */
         .cal-chip-title { font-size: clamp(5px, calc(5px + (100vw - 381px) / 7), 9px); font-weight: 900; }
-        .cal-chip .cal-chip-title { font-size: clamp(4px, calc(4px + (100vw - 402px) / 7), 9px); }
-      }
-      @media (max-width: 359px) {
-        .cal-chip { padding-inline: 1.25px; }
+        .cal-chip .cal-chip-title { font-size: clamp(4px, calc(5px + (100vw - 402px) / 7), 9px); }
       }
       .cal-more { font-size: 10px; color: var(--ink-3); font-weight: 700; padding-left: 2px; }
       .cal-none { color: var(--ink-3); font-size: 14px; padding: 4px 2px 2px; }
