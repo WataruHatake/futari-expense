@@ -551,20 +551,31 @@
       .cal-head span.sun { color: var(--danger-ink); }
       .cal-head span.sat { color: var(--sat); }
       #cal-grid {
+        --cal-cell-padding: 5px;
+        --cal-inline-padding: 4px;
+        --cal-date-height: 22px;
+        --cal-date-gap: 4px;
+        --cal-chip-height: 14px;
+        --cal-chip-gap: 2px;
+        --cal-time-height: 12px;
+        position: relative;
+        touch-action: pan-y pinch-zoom;
         grid-auto-rows: max-content; row-gap: 1px; background: var(--line);
         border: 1px solid var(--line); border-radius: 0 0 12px 12px; overflow: hidden;
       }
       .cal-cell {
-        min-height: clamp(100px, 14vh, 152px); padding: 5px 4px; border: none; border-radius: 0;
+        min-height: clamp(100px, 14vh, 152px); padding: var(--cal-cell-padding) var(--cal-inline-padding);
+        border: none; border-radius: 0;
         background: var(--card); color: var(--ink); text-align: left;
-        display: flex; flex-direction: column; align-items: stretch; gap: 4px; overflow: hidden;
+        display: flex; flex-direction: column; align-items: stretch; gap: var(--cal-date-gap); overflow: hidden;
       }
       .cal-cell.out { background: var(--bg); }
       .cal-cell.out .cal-num { opacity: 0.5; }
       .cal-cell.sel { box-shadow: inset 0 0 0 2px var(--green); background: var(--ok-bg); }
       .cal-num {
         font-size: 13px; font-weight: 700; line-height: 1; align-self: flex-start;
-        min-width: 22px; height: 22px; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;
+        min-width: 22px; height: var(--cal-date-height); flex: none; padding: 0 3px;
+        display: inline-flex; align-items: center; justify-content: center;
         border-radius: 50%;
       }
       .cal-cell.sun .cal-num { color: var(--danger-ink); }
@@ -572,10 +583,14 @@
       .cal-cell.holiday .cal-num { color: var(--danger-ink); }
       .cal-num.today { background: var(--green); color: #fff !important; }
       :root[data-color-scheme="dark"] .cal-num.today { color: #0e140c !important; }
-      .cal-chips { display: flex; flex-direction: column; gap: 2px; width: 100%; }
+      .cal-chips {
+        display: flex; flex-direction: column; gap: var(--cal-chip-gap); width: 100%;
+        padding-top: calc(var(--cal-day-lanes, 0) * (var(--cal-chip-height) + var(--cal-chip-gap))
+          + var(--cal-day-timed-lanes, 0) * var(--cal-time-height));
+      }
       .cal-chip, .cal-holiday {
         --cal-title-size: 10px;
-        display: flex; align-items: center; min-height: 14px;
+        display: flex; align-items: center; min-height: var(--cal-chip-height);
         padding: 1px 3px; border-radius: 2px;
         font-size: var(--cal-title-size); font-weight: 700; line-height: 1.2;
       }
@@ -590,16 +605,28 @@
       .cal-chip .cal-chip-title { line-height: 0; }
       .cal-chip .cal-chip-title-text { vertical-align: middle; }
       .cal-chip-time {
-        display: block; padding: 1px 2px 0;
-        color: var(--ink-2); font-size: 9px; font-weight: 700; line-height: 1.2;
+        display: block; height: var(--cal-time-height); padding: 1px 2px 0;
+        color: var(--ink-2); font-size: 9px; font-weight: 700; line-height: 11px;
       }
+      /* Range bars occupy grid areas over the day buttons, so taps still select a date. */
+      .cal-range {
+        position: absolute; z-index: 1; inset-inline: 0; pointer-events: none;
+        top: calc(var(--cal-cell-padding) + var(--cal-date-height) + var(--cal-date-gap)
+          + var(--cal-range-lane) * (var(--cal-chip-height) + var(--cal-chip-gap))
+          + var(--cal-range-timed-before) * var(--cal-time-height));
+      }
+      .cal-range .cal-chip { width: 100%; border-radius: 0; }
+      .cal-range-start { margin-inline-start: var(--cal-inline-padding); }
+      .cal-range-end { margin-inline-end: var(--cal-inline-padding); }
+      .cal-range-start .cal-chip { border-start-start-radius: 2px; border-end-start-radius: 2px; }
+      .cal-range-end .cal-chip { border-start-end-radius: 2px; border-end-end-radius: 2px; }
       @media (max-width: 719px) {
         .cal-head, #cal-grid {
           margin-left: calc(env(safe-area-inset-left, 0px) - var(--screen-gutter));
           margin-right: calc(env(safe-area-inset-right, 0px) - var(--screen-gutter));
           border-inline: 0; border-radius: 0;
         }
-        .cal-cell { padding: 5px 1px; }
+        #cal-grid { --cal-inline-padding: 1px; }
         .cal-holiday { padding-inline: 1px; }
         /* Let the ellipsis grow with the seven columns while keeping room for the title. */
         .cal-chip-title { font-size: clamp(5px, calc(5px + (100vw - 381px) / 7), 9px); font-weight: 900; }
@@ -1604,6 +1631,7 @@ service cloud.firestore {
       }
 
       function planEndDate(p) { return p.endDate || p.date; }
+      function planMatchesFilter(p) { return state.planFilter === 'all' || p.who === state.planFilter; }
 
       function planRowHTML(p) {
         var who = whoById(p.who);
@@ -1645,7 +1673,7 @@ service cloud.firestore {
         var from = key + '-01';
         var list = state.plans.filter(function (p) {
           return planEndDate(p) >= from && (key === cur || monthKeyOf(p.date) <= key)
-            && (state.planFilter === 'all' || p.who === state.planFilter);
+            && planMatchesFilter(p);
         });
         state.planListCount = list.length;
         var html = '', lastDate = null;
@@ -1665,12 +1693,100 @@ service cloud.firestore {
 
       function plansOn(dstr) {
         return state.plans.filter(function (p) {
-          return p.date <= dstr && planEndDate(p) >= dstr && (state.planFilter === 'all' || p.who === state.planFilter);
+          return p.date <= dstr && planEndDate(p) >= dstr && planMatchesFilter(p);
         });
       }
 
       function calendarTitleHTML(title) {
         return '<span class="cal-chip-title"><span class="cal-chip-title-text">' + esc(title) + '</span></span>';
+      }
+
+      var CALENDAR_PLAN_LIMIT = 3;
+
+      function calendarPlanHTML(p, time) {
+        var who = whoById(p.who);
+        return '<span class="cal-chip" data-person="' + who.id + '" title="' + esc(who.name + '・' + p.title) + '" style="background:' + who.color + ';color:var(--person-' + who.id + '-ink)">'
+          + calendarTitleHTML(p.title) + '</span>'
+          + (time ? '<span class="cal-chip-time">' + esc(time) + '</span>' : '');
+      }
+
+      function calendarWeekRanges(days, plans, row) {
+        var lanes = [], ranges = [];
+        // Plans are already ordered by start date. Reuse a row once its last bar has ended.
+        plans.forEach(function (p) {
+          var endDate = planEndDate(p);
+          if (endDate <= p.date) return;
+          var start = days.findIndex(function (day) { return day.date >= p.date; });
+          var next = days.findIndex(function (day) { return day.date > endDate; });
+          var end = next === -1 ? days.length - 1 : next - 1;
+          var lane = lanes.findIndex(function (candidate) { return candidate.end < start; });
+          if (lane === -1) {
+            if (lanes.length === CALENDAR_PLAN_LIMIT) return;
+            lane = lanes.length;
+            lanes.push({ timed: false });
+          }
+          var firstDay = days[start].date;
+          var time = firstDay === p.date ? p.time : '';
+          lanes[lane].end = end;
+          if (time) lanes[lane].timed = true;
+          ranges.push({
+            plan: p, start: start, end: end, lane: lane, time: time,
+            firstDay: firstDay, lastDay: days[end].date,
+            id: 'cal-range-' + row + '-' + ranges.length
+          });
+        });
+        var timedLanes = 0;
+        lanes.forEach(function (lane) {
+          lane.timedBefore = timedLanes;
+          if (lane.timed) timedLanes++;
+        });
+        return { ranges: ranges, lanes: lanes };
+      }
+
+      function calendarRangeHTML(range, row, timedBefore) {
+        var plan = range.plan;
+        var starts = range.firstDay === plan.date ? ' cal-range-start' : '';
+        var ends = range.lastDay === planEndDate(plan) ? ' cal-range-end' : '';
+        var position = 'grid-row:' + row + ' / ' + (row + 1)
+          + ';grid-column:' + (range.start + 1) + ' / ' + (range.end + 2)
+          + ';--cal-range-lane:' + range.lane + ';--cal-range-timed-before:' + timedBefore;
+        return '<span class="cal-range' + starts + ends + '" id="' + range.id + '" aria-hidden="true"'
+          + ' data-range-plan="' + esc(plan.id) + '" data-range-start="' + range.firstDay + '" data-range-end="' + range.lastDay + '"'
+          + ' style="' + position + '">' + calendarPlanHTML(plan, range.time) + '</span>';
+      }
+
+      function calendarWeekHTML(days, plans, row, today, holidays) {
+        var firstDay = days[0].date, lastDay = days[days.length - 1].date;
+        var weekPlans = plans.filter(function (p) { return p.date <= lastDay && planEndDate(p) >= firstDay; });
+        var layout = calendarWeekRanges(days, weekPlans, row);
+        var cellsHTML = days.map(function (c, col) {
+          var holiday = holidays[c.date];
+          var label = dateLabel(c.date) + (holiday ? '・' + holiday : '');
+          var dayRanges = layout.ranges.filter(function (range) { return range.start <= col && col <= range.end; });
+          var describedBy = dayRanges.length ? ' aria-describedby="' + dayRanges.map(function (range) { return range.id; }).join(' ') + '"' : '';
+          var lastLane = dayRanges.reduce(function (last, range) { return Math.max(last, range.lane); }, -1);
+          var lane = layout.lanes[lastLane];
+          var height = lane ? ' style="--cal-day-lanes:' + (lastLane + 1)
+            + ';--cal-day-timed-lanes:' + (lane.timedBefore + Number(lane.timed)) + '"' : '';
+          var dayPlans = weekPlans.filter(function (p) { return p.date <= c.date && planEndDate(p) >= c.date; });
+          var singleDays = dayPlans.filter(function (p) { return planEndDate(p) === p.date; })
+            .slice(0, CALENDAR_PLAN_LIMIT - dayRanges.length);
+          var hiddenCount = dayPlans.length - dayRanges.length - singleDays.length;
+          var chips = holiday
+            ? '<span class="cal-holiday" title="' + esc(holiday) + '">' + calendarTitleHTML(holiday) + '</span>'
+            : '';
+          singleDays.forEach(function (p) { chips += '<span>' + calendarPlanHTML(p, p.time) + '</span>'; });
+          if (hiddenCount) chips += '<span class="cal-more">+' + hiddenCount + '件</span>';
+          var dowCls = col === 0 ? ' sun' : col === 6 ? ' sat' : '';
+          return '<button class="cal-cell' + dowCls + (holiday ? ' holiday' : '') + (c.out ? ' out' : '') + (c.date === state.calDay ? ' sel' : '') + '"'
+            + ' data-day="' + c.date + '" aria-label="' + esc(label) + '"' + describedBy + height + '>'
+            + '<span class="cal-num' + (c.date === today ? ' today' : '') + '">' + c.day + '</span>'
+            + '<span class="cal-chips">' + chips + '</span></button>';
+        }).join('');
+        var rangesHTML = layout.ranges.map(function (range) {
+          return calendarRangeHTML(range, row, layout.lanes[range.lane].timedBefore);
+        }).join('');
+        return cellsHTML + rangesHTML;
       }
 
       function renderCalendar() {
@@ -1697,28 +1813,11 @@ service cloud.firestore {
 
         var today = todayStr();
         var holidays = window.JP_HOLIDAYS || {};
+        var filteredPlans = state.plans.filter(planMatchesFilter);
         var html = '';
-        cells.forEach(function (c, idx) {
-          var holiday = holidays[c.date];
-          var label = dateLabel(c.date) + (holiday ? '・' + holiday : '');
-          var ps = plansOn(c.date);
-          var chips = holiday
-            ? '<span class="cal-holiday" title="' + esc(holiday) + '">' + calendarTitleHTML(holiday) + '</span>'
-            : '';
-          ps.slice(0, 3).forEach(function (p) {
-            var who = whoById(p.who);
-            var time = c.date === p.date ? p.time : '';
-            chips += '<span><span class="cal-chip" data-person="' + who.id + '" title="' + esc(who.name + '・' + p.title) + '" style="background:' + who.color + ';color:var(--person-' + who.id + '-ink)">'
-              + calendarTitleHTML(p.title) + '</span>'
-              + (time ? '<span class="cal-chip-time">' + esc(time) + '</span>' : '')
-              + '</span>';
-          });
-          if (ps.length > 3) chips += '<span class="cal-more">+' + (ps.length - 3) + '件</span>';
-          var dowCls = idx % 7 === 0 ? ' sun' : idx % 7 === 6 ? ' sat' : '';
-          html += '<button class="cal-cell' + dowCls + (holiday ? ' holiday' : '') + (c.out ? ' out' : '') + (c.date === state.calDay ? ' sel' : '') + '" data-day="' + c.date + '" aria-label="' + esc(label) + '">'
-            + '<span class="cal-num' + (c.date === today ? ' today' : '') + '">' + c.day + '</span>'
-            + '<span class="cal-chips">' + chips + '</span></button>';
-        });
+        for (i = 0; i < cells.length; i += 7) {
+          html += calendarWeekHTML(cells.slice(i, i + 7), filteredPlans, i / 7 + 1, today, holidays);
+        }
         $('cal-grid').innerHTML = html;
         Array.prototype.forEach.call($('cal-grid').querySelectorAll('[data-day]'), function (btn) {
           btn.addEventListener('click', function () {
@@ -2296,17 +2395,76 @@ service cloud.firestore {
         if (tab === 'settings' && state.dataReady) renderSettings();
         if (tab === 'analysis' && state.dataReady) renderAnalysis();
       }
+
+      function moveMonth(step) {
+        state.viewMonth = addMonths(state.viewMonth, step);
+        renderAll();
+      }
+
+      function bindCalendarSwipe(grid) {
+        var start = null, suppressClick = false;
+
+        function displacement(event) {
+          var x = event.clientX - start.x, y = event.clientY - start.y;
+          var horizontal = Math.abs(x), vertical = Math.abs(y);
+          if (horizontal > 12 || vertical > 12) suppressClick = true;
+          if (vertical > 32 || (vertical > 12 && vertical >= horizontal)) start.rejected = true;
+          return { x: x, horizontal: horizontal, vertical: vertical };
+        }
+
+        document.addEventListener('pointerdown', function (event) {
+          if (!start || event.pointerType !== 'touch' || event.isPrimary) return;
+          start = null;
+          suppressClick = true;
+        }, true);
+        grid.addEventListener('pointerdown', function (event) {
+          start = null;
+          suppressClick = false;
+          if (event.pointerType !== 'touch') return;
+          if (!event.isPrimary) {
+            suppressClick = true;
+            return;
+          }
+          start = {
+            id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp,
+            rejected: event.clientX < 20 || event.clientX > window.innerWidth - 20
+          };
+        });
+        grid.addEventListener('pointermove', function (event) {
+          if (start && event.pointerId === start.id) displacement(event);
+        });
+        grid.addEventListener('pointercancel', function (event) {
+          if (!start || event.pointerId !== start.id) return;
+          start = null;
+          suppressClick = true;
+        });
+        grid.addEventListener('pointerup', function (event) {
+          if (!start || event.pointerId !== start.id) return;
+          var movement = displacement(event);
+          var advance = !start.rejected && event.timeStamp - start.time <= 650
+            && movement.horizontal >= 64 && movement.horizontal >= movement.vertical * 2;
+          start = null;
+          if (advance) moveMonth(movement.x < 0 ? 1 : -1);
+        });
+        grid.addEventListener('click', function (event) {
+          if (!suppressClick || event.detail === 0) return;
+          suppressClick = false;
+          event.preventDefault();
+          event.stopPropagation();
+        }, true);
+      }
+
       Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
         t.addEventListener('click', function () { setTab(t.getAttribute('data-tab')); });
       });
       var calendarMonthBar = $('cal-monthbar');
       Array.prototype.forEach.call(document.querySelectorAll('[data-month-step]'), function (button) {
         button.addEventListener('click', function () {
-          state.viewMonth = addMonths(state.viewMonth, Number(button.getAttribute('data-month-step')));
-          renderAll();
+          moveMonth(Number(button.getAttribute('data-month-step')));
           if (calendarMonthBar.contains(button)) calendarMonthBar.scrollIntoView({ block: 'nearest' });
         });
       });
+      bindCalendarSwipe($('cal-grid'));
       $('this-month').addEventListener('click', function () { state.viewMonth = currentMonthKey(); renderAll(); });
       $('btn-goto-settings').addEventListener('click', function () { setTab('settings'); });
       $('fab').addEventListener('click', function () {
