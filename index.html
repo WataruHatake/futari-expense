@@ -335,8 +335,8 @@
       button, input, select, textarea { font: inherit; color: inherit; }
       button { cursor: pointer; }
       .hidden { display: none !important; }
-      .screen { max-width: 920px; margin: 0 auto; padding: 18px 16px 110px; }
-      @media (min-width: 720px) { .screen { padding: 28px 24px 110px; } }
+      .screen { --screen-gutter: 16px; max-width: 920px; margin: 0 auto; padding: 18px var(--screen-gutter) 110px; }
+      @media (min-width: 720px) { .screen { --screen-gutter: 24px; padding-top: 28px; } }
 
       h1 { font-size: 24px; font-weight: 900; margin: 0 0 6px; letter-spacing: 0.01em; }
       h2 { font-size: 17px; font-weight: 700; margin: 0 0 10px; }
@@ -541,7 +541,7 @@
       }
       .vt-btn.active { background: var(--green); color: #fff; }
       :root[data-color-scheme="dark"] .vt-btn.active { color: #0e140c; }
-      .cal-head, #cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+      .cal-head, #cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 1px; }
       .cal-head {
         background: var(--card); border: 1px solid var(--line); border-bottom: none;
         border-radius: 12px 12px 0 0;
@@ -550,7 +550,7 @@
       .cal-head span.sun { color: var(--danger-ink); }
       .cal-head span.sat { color: var(--sat); }
       #cal-grid {
-        gap: 1px; background: var(--line);
+        grid-auto-rows: max-content; row-gap: 1px; background: var(--line);
         border: 1px solid var(--line); border-radius: 0 0 12px 12px; overflow: hidden;
       }
       .cal-cell {
@@ -572,9 +572,23 @@
       :root[data-color-scheme="dark"] .cal-num.today { color: #0e140c !important; }
       .cal-chips { display: flex; flex-direction: column; gap: 2px; width: 100%; }
       .cal-chip {
-        display: block; width: 100%; padding: 1px 4px; border-radius: 3px;
-        font-size: 10.5px; font-weight: 700; line-height: 1.45;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        display: block; width: 100%; padding: 2px 3px; border-radius: 3px;
+        font-size: 12px; font-weight: 700; line-height: 1.35;
+      }
+      .cal-chip-title {
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+        overflow: hidden; overflow-wrap: anywhere;
+      }
+      .cal-chip-meta { display: flex; align-items: center; gap: 2px; margin-top: 2px; }
+      .cal-chip-time { font-size: 10px; line-height: 1.2; }
+      @media (max-width: 719px) {
+        .cal-head, #cal-grid {
+          margin-left: calc(env(safe-area-inset-left, 0px) - var(--screen-gutter));
+          margin-right: calc(env(safe-area-inset-right, 0px) - var(--screen-gutter));
+          border-inline: 0; border-radius: 0;
+        }
+        .cal-cell { padding: 5px 1px; }
+        .cal-chip { padding-inline: 1px; }
       }
       .cal-more { font-size: 10px; color: var(--ink-3); font-weight: 700; padding-left: 2px; }
       .cal-none { color: var(--ink-3); font-size: 14px; padding: 4px 2px 2px; }
@@ -643,12 +657,12 @@
       /* The same markers identify people in filters, forms, rows and calendar cells. */
       [data-filter="wataru"], [data-pick="wataru"], [data-person="wataru"] { --marker-radius: 1px; }
       [data-filter="yuna"], [data-pick="yuna"], [data-person="yuna"] { --marker-radius: 1px; --marker-angle: 45deg; }
-      .chip .dot, .pick .dot, .tag .dot, .cal-chip::before {
+      .chip .dot, .pick .dot, .tag .dot, .cal-chip-meta::after {
         border-radius: var(--marker-radius, 50%); transform: rotate(var(--marker-angle, 0deg));
       }
-      .cal-chip::before {
-        content: ""; display: inline-block; width: 5px; height: 5px;
-        margin: 0 3px 1px 0; background: currentColor;
+      .cal-chip-meta::after {
+        content: ""; width: 5px; height: 5px; flex: none;
+        margin: 0 2px 0 auto; background: currentColor;
       }
       .pick.active { border-color: var(--green); background: var(--ok-bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--green); }
       .segmented { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); }
@@ -1652,8 +1666,10 @@ service cloud.firestore {
           var chips = '';
           ps.slice(0, 3).forEach(function (p) {
             var who = whoById(p.who);
-            var time = c.date === p.date && p.time ? p.time + ' ' : '';
-            chips += '<span class="cal-chip" data-person="' + who.id + '" title="' + esc(who.name + '・' + p.title) + '" style="background:' + who.color + ';color:var(--person-' + who.id + '-ink)">' + esc(time + p.title) + '</span>';
+            chips += '<span class="cal-chip" data-person="' + who.id + '" title="' + esc(who.name + '・' + p.title) + '" style="background:' + who.color + ';color:var(--person-' + who.id + '-ink)">'
+              + '<span class="cal-chip-title">' + esc(p.title) + '</span>'
+              + '<span class="cal-chip-meta">' + (c.date === p.date && p.time ? '<span class="cal-chip-time">' + esc(p.time) + '</span>' : '')
+              + '</span></span>';
           });
           if (ps.length > 3) chips += '<span class="cal-more">+' + (ps.length - 3) + '件</span>';
           var dowCls = idx % 7 === 0 ? ' sun' : idx % 7 === 6 ? ' sat' : '';
