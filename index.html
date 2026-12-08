@@ -575,15 +575,11 @@
       .cal-chips { display: flex; flex-direction: column; gap: 2px; width: 100%; }
       .cal-chip, .cal-holiday {
         --cal-title-size: 10px;
-        display: flex; align-items: center; gap: 1px; min-height: 14px;
+        display: flex; align-items: center; min-height: 14px;
         padding: 1px 3px; border-radius: 2px;
         font-size: var(--cal-title-size); font-weight: 700; line-height: 1.2;
       }
-      .cal-chip {
-        --cal-chip-space: 0.5em;
-        width: fit-content; max-width: 100%;
-        gap: max(2px, var(--cal-chip-space)); padding-inline: var(--cal-chip-space);
-      }
+      .cal-chip { width: fit-content; max-width: 100%; padding-inline: 0.5em; }
       .cal-holiday { background: var(--danger-bg); color: var(--danger-ink); }
       .cal-day-holiday { color: var(--danger-ink); }
       .cal-chip-title {
@@ -604,11 +600,13 @@
           border-inline: 0; border-radius: 0;
         }
         .cal-cell { padding: 5px 1px; }
-        .cal-chip { --cal-chip-space: clamp(1px, calc(1px + (100vw - 320px) / 20), 0.5em); }
         .cal-holiday { padding-inline: 1px; }
         /* Let the ellipsis grow with the seven columns while keeping room for the title. */
         .cal-chip-title { font-size: clamp(5px, calc(5px + (100vw - 381px) / 7), 9px); font-weight: 900; }
-        .cal-chip .cal-chip-title { font-size: clamp(4px, calc(5px + (100vw - 402px) / 7), 9px); }
+        .cal-chip .cal-chip-title { font-size: clamp(4px, calc(4px + (100vw - 402px) / 7), 9px); }
+      }
+      @media (max-width: 339px) {
+        .cal-chip { padding-inline: 0.4em; }
       }
       .cal-more { font-size: 10px; color: var(--ink-3); font-weight: 700; padding-left: 2px; }
       .cal-none { color: var(--ink-3); font-size: 14px; padding: 4px 2px 2px; }
@@ -675,11 +673,8 @@
       /* The same markers identify people in filters, forms, rows and calendar cells. */
       [data-filter="wataru"], [data-pick="wataru"], [data-person="wataru"] { --marker-radius: 1px; }
       [data-filter="yuna"], [data-pick="yuna"], [data-person="yuna"] { --marker-radius: 1px; --marker-angle: 45deg; }
-      .chip .dot, .pick .dot, .tag .dot, .cal-chip::before {
+      .chip .dot, .pick .dot, .tag .dot {
         border-radius: var(--marker-radius, 50%); transform: rotate(var(--marker-angle, 0deg));
-      }
-      .cal-chip::before {
-        content: ""; width: 4px; height: 4px; flex: none; background: currentColor;
       }
       .pick.active { border-color: var(--green); background: var(--ok-bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--green); }
       .segmented { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); }
