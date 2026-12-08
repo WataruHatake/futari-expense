@@ -266,3 +266,30 @@ test('adding a plan uses the visible month, selected calendar day and selected p
   assert.equal(plan.who, 'yuna');
   assert.equal(plan.date, '2027-01-18');
 });
+
+test('カレンダー直下の矢印で前月・次月に移動し、年月表示と選択日がそろう', async () => {
+  const app = await startApp();
+  const scrolls = [];
+  app.byId('cal-monthbar').scrollIntoView = options => scrolls.push(options.block);
+  app.tab('plans');
+  assert.equal(app.visible('cal-monthbar'), false);
+  app.document.querySelector('[data-view="calendar"]').click();
+  assert.equal(app.visible('cal-monthbar'), true);
+
+  function assertMonth(label, date) {
+    assert.equal(app.byId('month-label').textContent, label);
+    assert.equal(app.byId('cal-month-label').textContent, label);
+    assert.equal(app.byId('cal-grid').querySelector('.sel').getAttribute('data-day'), date);
+  }
+
+  assertMonth('2026年12月', '2026-12-06');
+  app.byId('cal-next-month').click();
+  assertMonth('2027年1月', '2027-01-01');
+  app.byId('cal-prev-month').click();
+  assertMonth('2026年12月', '2026-12-06');
+  app.byId('cal-prev-month').click();
+  assertMonth('2026年11月', '2026-11-01');
+  app.byId('next-month').click();
+  assertMonth('2026年12月', '2026-12-06');
+  assert.deepEqual(scrolls, ['nearest', 'nearest', 'nearest']);
+});

@@ -610,6 +610,9 @@
       }
       .cal-more { font-size: 10px; color: var(--ink-3); font-weight: 700; padding-left: 2px; }
       .cal-none { color: var(--ink-3); font-size: 14px; padding: 4px 2px 2px; }
+      .cal-monthbar { max-width: 168px; gap: 4px; margin: 10px auto 4px; scroll-margin-bottom: 12px; }
+      .cal-monthbar .iconbtn { width: 44px; height: 44px; }
+      .cal-monthbar .monthlabel { font-size: 13px; font-weight: 700; white-space: nowrap; }
 
       /* ---------- analysis ---------- */
       .donut-flex { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
@@ -840,9 +843,9 @@ service cloud.firestore {
       </div>
 
       <div class="monthbar">
-        <button class="iconbtn" id="prev-month" aria-label="前の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="iconbtn" id="prev-month" data-month-step="-1" aria-label="前の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
         <div class="monthlabel" id="month-label">-</div>
-        <button class="iconbtn" id="next-month" aria-label="次の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="iconbtn" id="next-month" data-month-step="1" aria-label="次の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
         <button class="textbtn" id="this-month">今月</button>
       </div>
 
@@ -904,6 +907,11 @@ service cloud.firestore {
         <div id="plan-cal" class="hidden">
           <div class="cal-head" aria-hidden="true"><span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span></div>
           <div id="cal-grid"></div>
+          <div class="monthbar cal-monthbar" id="cal-monthbar" role="group" aria-label="カレンダーの月移動">
+            <button class="iconbtn" id="cal-prev-month" data-month-step="-1" type="button" aria-label="前の月" aria-controls="cal-grid"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <span class="monthlabel" id="cal-month-label" aria-live="polite"></span>
+            <button class="iconbtn" id="cal-next-month" data-month-step="1" type="button" aria-label="次の月" aria-controls="cal-grid"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
           <div id="cal-detail"></div>
         </div>
       </section>
@@ -1477,7 +1485,9 @@ service cloud.firestore {
         var period = budgetPeriod(state.budgetPolicies, state.expenses, key, cur);
         var carryIn = period.carryIn;
         var eff = B + carryIn;
-        $('month-label').textContent = monthLabel(key);
+        var label = monthLabel(key);
+        $('month-label').textContent = label;
+        $('cal-month-label').textContent = label;
         $('budget-title').textContent = (key === cur ? '今月' : monthShort(key)) + 'の予算';
         if (!eff) {
           $('budget-body').classList.add('hidden');
@@ -2289,8 +2299,14 @@ service cloud.firestore {
       Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
         t.addEventListener('click', function () { setTab(t.getAttribute('data-tab')); });
       });
-      $('prev-month').addEventListener('click', function () { state.viewMonth = addMonths(state.viewMonth, -1); renderAll(); });
-      $('next-month').addEventListener('click', function () { state.viewMonth = addMonths(state.viewMonth, 1); renderAll(); });
+      var calendarMonthBar = $('cal-monthbar');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-month-step]'), function (button) {
+        button.addEventListener('click', function () {
+          state.viewMonth = addMonths(state.viewMonth, Number(button.getAttribute('data-month-step')));
+          renderAll();
+          if (calendarMonthBar.contains(button)) calendarMonthBar.scrollIntoView({ block: 'nearest' });
+        });
+      });
       $('this-month').addEventListener('click', function () { state.viewMonth = currentMonthKey(); renderAll(); });
       $('btn-goto-settings').addEventListener('click', function () { setTab('settings'); });
       $('fab').addEventListener('click', function () {
