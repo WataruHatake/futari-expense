@@ -503,6 +503,7 @@
       .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
       .row-title { display: block; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .row-sub { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+      .expense-memo { white-space: pre-line; }
       .row-amount { font-weight: 900; font-size: 16px; flex: none; }
       .tag {
         display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px;
@@ -578,12 +579,13 @@
         padding: 1px 3px; border-radius: 2px;
         font-size: var(--cal-title-size); font-weight: 700; line-height: 1.2;
       }
+      .cal-chip { width: fit-content; max-width: 100%; }
       .cal-holiday { background: var(--danger-bg); color: var(--danger-ink); }
       .cal-day-holiday { color: var(--danger-ink); }
       .cal-chip-title {
-        flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        flex: 1; min-width: 0; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
-      .cal-chip-title-text { font-size: var(--cal-title-size); }
+      .cal-chip-title-text { font-size: var(--cal-title-size); font-weight: 700; line-height: 1.2; }
       .cal-chip-time {
         display: block; padding: 1px 2px 0;
         color: var(--ink-2); font-size: 9px; font-weight: 700; line-height: 1.2;
@@ -595,9 +597,10 @@
           border-inline: 0; border-radius: 0;
         }
         .cal-cell { padding: 5px 1px; }
-        .cal-chip, .cal-holiday { padding-inline: 1px; }
-        /* Give the phone's narrow columns a smaller ellipsis without shrinking the title with it. */
-        .cal-chip-title { font-size: 0.3em; }
+        .cal-chip { padding-inline: 0.5px; gap: 0.5px; }
+        .cal-holiday { padding-inline: 1px; }
+        /* Let the ellipsis grow with the seven columns while keeping room for the title. */
+        .cal-chip-title { font-size: clamp(5px, calc(5px + (100vw - 381px) / 7), 9px); font-weight: 900; }
       }
       .cal-more { font-size: 10px; color: var(--ink-3); font-weight: 700; padding-left: 2px; }
       .cal-none { color: var(--ink-3); font-size: 14px; padding: 4px 2px 2px; }
@@ -664,10 +667,10 @@
       /* The same markers identify people in filters, forms, rows and calendar cells. */
       [data-filter="wataru"], [data-pick="wataru"], [data-person="wataru"] { --marker-radius: 1px; }
       [data-filter="yuna"], [data-pick="yuna"], [data-person="yuna"] { --marker-radius: 1px; --marker-angle: 45deg; }
-      .chip .dot, .pick .dot, .tag .dot, .cal-chip::after {
+      .chip .dot, .pick .dot, .tag .dot, .cal-chip::before {
         border-radius: var(--marker-radius, 50%); transform: rotate(var(--marker-angle, 0deg));
       }
-      .cal-chip::after {
+      .cal-chip::before {
         content: ""; width: 4px; height: 4px; flex: none; background: currentColor;
       }
       .pick.active { border-color: var(--green); background: var(--ok-bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--green); }
@@ -1120,7 +1123,11 @@ service cloud.firestore {
         });
       }
       function applyData(data) {
-        state.expenses = data.expenses || [];
+        state.expenses = (data.expenses || []).map(function (e) {
+          if (typeof e.title === 'string') return e;
+          // Entries saved before the title field used the memo as their title.
+          return Object.assign({}, e, { title: e.memo == null ? '' : String(e.memo), memo: '' });
+        });
         state.plans = data.plans || [];
         state.budgetPolicies = readBudgetPolicies(data.settings || {}, state.expenses, currentMonthKey());
         sortData();
@@ -1560,10 +1567,15 @@ service cloud.firestore {
           if (e.date !== lastDate) { flush(); lastDate = e.date; }
           dayTotal += Number(e.amount) || 0;
           var c = catById(e.category);
-          var sub = c.name + ' ・ ' + payerName(e.payer) + splitLabel(e) + (e.memo ? ' ・ ' + e.memo : '');
+          var title = e.title.trim() || c.name;
+          var memo = String(e.memo || '').trim();
+          var sub = [title === c.name ? '' : c.name, payerName(e.payer) + splitLabel(e)].filter(Boolean).join(' ・ ');
           buffer += '<button class="row" data-expense="' + esc(e.id) + '">'
             + '<span class="cat-dot" style="background:' + c.color + '"></span>'
-            + '<span class="row-main"><span class="row-title">' + esc(e.memo || c.name) + '</span><span class="row-sub">' + esc(sub) + '</span></span>'
+            + '<span class="row-main"><span class="row-title">' + esc(title) + '</span>'
+            + (sub ? '<span class="row-sub">' + esc(sub) + '</span>' : '')
+            + (memo && memo !== title ? '<span class="row-sub expense-memo">' + esc(memo) + '</span>' : '')
+            + '</span>'
             + '<span class="row-amount">' + yen(e.amount) + '</span></button>';
         });
         flush();
@@ -1867,20 +1879,20 @@ service cloud.firestore {
       /* ================= 分析用JSON ================= */
       function buildAnalysisExport() {
         return {
-          schemaVersion: 1,
+          schemaVersion: 2,
           exportedAt: new Date().toISOString(),
           source: state.mode === 'demo' ? 'demo' : 'shared',
           scope: 'all',
           currency: 'JPY',
           notes: {
-            expenses: 'amount は実際の支出額（円）。paidBy はその内訳で、wataru がわたる、yuna がゆなの負担額。',
+            expenses: 'title は支出のタイトル、memo は補足メモ。amount は実際の支出額（円）。paidBy はその内訳で、wataru がわたる、yuna がゆなの負担額。',
             plans: 'startDate から endDate 当日までが予定期間。startTime は初日の現地時刻。plannedBudget は予定全体の見積額（円）で、null は未設定。実支出の集計には expenses のみを使う。',
             budgetPolicies: 'effectiveFrom の月から次の変更月まで monthlyBudget と contributionRatio を適用。月末の余剰金は carry なら翌月へ繰越、save なら貯金。'
           },
           expenses: state.expenses.map(function (e) {
             return {
               id: e.id, date: e.date, amount: Number(e.amount), category: catById(e.category).name,
-              payer: payerName(e.payer), paidBy: burdenOf(e), memo: e.memo || ''
+              payer: payerName(e.payer), paidBy: burdenOf(e), title: e.title, memo: e.memo || ''
             };
           }),
           plans: state.plans.map(function (p) {
@@ -2050,7 +2062,7 @@ service cloud.firestore {
 
       function openExpenseForm(existing) {
         var isEdit = !!existing;
-        var v = existing || { date: state.viewMonth === currentMonthKey() ? todayStr() : state.viewMonth + '-01', category: 'food', amount: '', payer: 'wataru', memo: '' };
+        var v = existing || { date: state.viewMonth === currentMonthKey() ? todayStr() : state.viewMonth + '-01', category: 'food', amount: '', payer: 'wataru', title: '', memo: '' };
         var draft = {
           category: v.category,
           payer: v.payer,
@@ -2059,6 +2071,7 @@ service cloud.firestore {
         openSheet(
           '<h2>' + (isEdit ? '支出を編集' : '支出を追加') + '</h2>'
           + '<div class="field"><label for="f-date">日付</label><input type="date" id="f-date" value="' + esc(v.date) + '" /></div>'
+          + '<div class="field"><label for="f-title">タイトル（任意）</label><input type="text" id="f-title" placeholder="例：スーパー買い出し" /></div>'
           + '<div class="field"><label>カテゴリ</label><div class="pick-grid" id="f-cats">' + pickGroupHTML(CATEGORIES, draft.category, true) + '</div></div>'
           + '<div class="field"><label for="f-amount">金額</label><div class="amount-wrap"><span class="yen">¥</span><input type="text" id="f-amount" inputmode="numeric" placeholder="0" value="' + esc(v.amount || '') + '" /></div></div>'
           + '<div class="field"><label>払った人</label><div class="segmented" id="f-payers">' + pickGroupHTML(PAYERS, draft.payer, false) + '</div></div>'
@@ -2080,11 +2093,15 @@ service cloud.firestore {
           +     '<p class="split-note" id="f-amt-note"></p>'
           +   '</div>'
           + '</div>'
-          + '<div class="field"><label for="f-memo">メモ（任意）</label><input type="text" id="f-memo" placeholder="例：スーパー買い出し" value="' + esc(v.memo || '') + '" /></div>'
+          + '<div class="field"><label for="f-memo">メモ（任意）</label><textarea id="f-memo" rows="2"></textarea></div>'
           + '<p class="form-error" id="f-error" role="status"></p>'
           + '<div class="form-actions"><button class="btn btn-ghost" id="f-cancel">キャンセル</button><button class="btn btn-primary" id="f-save">保存する</button></div>'
           + (isEdit ? '<div class="form-actions"><button class="btn btn-danger" id="f-delete">この支出を削除</button></div>' : '')
         );
+        var titleInput = $('f-title');
+        var initialTitle = v.title.replace(/[\r\n]+/g, ' ');
+        titleInput.value = initialTitle;
+        $('f-memo').value = v.memo || '';
         function numVal(el, maximum) { return parseWholeNumber(el.value, 0, maximum); }
         /* 既存値の反映（新規は％=50/50、金額=空欄から開始） */
         $('f-pct-w').value = v.splitPctWataru != null ? v.splitPctWataru : 50;
@@ -2144,7 +2161,9 @@ service cloud.firestore {
           if (!date) { $('f-error').textContent = '日付を入力してください。'; return; }
           if (amount == null) { $('f-error').textContent = '金額は1円以上の半角数字で入力してください。'; return; }
           var data = {
-            date: date, category: draft.category, amount: amount, payer: draft.payer, memo: $('f-memo').value.trim(),
+            date: date, category: draft.category, amount: amount, payer: draft.payer,
+            title: titleInput.value === initialTitle ? v.title : titleInput.value.trim(),
+            memo: $('f-memo').value.trim(),
             splitMode: null, splitPctWataru: null, splitAmtWataru: null, splitAmtYuna: null
           };
           if (draft.payer === 'split') {

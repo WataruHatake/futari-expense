@@ -14,11 +14,13 @@ function openExpense(app, amount, memo = '') {
 test('failed expense keeps the draft; retry of a slow write saves once', async () => {
   const app = await startApp();
   openExpense(app, '780', '夕食');
+  app.input('f-title', '買い物');
   app.control.failNextWrite();
   app.byId('f-save').click();
   await app.settle();
 
   assert.ok(app.visible('backdrop'));
+  assert.equal(app.byId('f-title').value, '買い物');
   assert.equal(app.byId('f-memo').value, '夕食');
   assert.equal(app.byId('f-amount').value, '780');
   assert.match(app.byId('f-error').textContent, /権限/);
@@ -37,7 +39,40 @@ test('failed expense keeps the draft; retry of a slow write saves once', async (
   assert.equal(app.visible('backdrop'), false);
   const [expense] = app.control.records.expenses.values();
   assert.equal(expense.amount, 780);
+  assert.equal(expense.title, '買い物');
   assert.equal(expense.memo, '夕食');
+});
+
+test('支出の旧メモをタイトルに引き継ぎ、新しいメモと分けて表示・保存する', async () => {
+  const oldMemo = '買い出し\n明細';
+  const app = await startApp({ records: { expenses: {
+    old: { date: '2026-12-06', category: 'food', amount: 800, payer: 'wataru', memo: oldMemo }
+  } } });
+  const list = () => app.byId('expense-list').innerHTML;
+  const row = () => app.document.querySelector('[data-expense="old"]');
+  assert.match(list(), /class="row-title">買い出し\n明細/);
+  assert.equal(list().match(/買い出し/g).length, 1);
+  assert.equal(row().querySelector('.expense-memo'), null);
+  assert.equal(app.control.writes.length, 0);
+
+  row().click();
+  assert.equal(app.byId('f-title').value, '買い出し 明細');
+  assert.equal(app.byId('f-memo').value, '');
+  app.input('f-memo', '立替\n領収書あり');
+  app.byId('f-save').click();
+  await app.settle();
+  const saved = app.control.records.expenses.get('old');
+  assert.equal(saved.title, oldMemo);
+  assert.equal(saved.memo, '立替\n領収書あり');
+  assert.match(list(), /class="row-sub expense-memo">立替\n領収書あり/);
+
+  row().click();
+  assert.equal(app.byId('f-memo').value, saved.memo);
+  app.input('f-title', '');
+  app.byId('f-save').click();
+  await app.settle();
+  assert.match(list(), /class="row-title">食事<\/span><span class="row-sub">わたる/);
+  assert.match(list(), /expense-memo">立替\n領収書あり/);
 });
 
 test('completing an earlier write keeps the newly opened expense form', async () => {
