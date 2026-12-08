@@ -89,7 +89,7 @@ class Element {
   }
   dispatchEvent(event) {
     for (const callback of this.listeners.get(event.type) || []) {
-      callback.call(this, { type: event.type, target: this, currentTarget: this });
+      callback.call(this, { ...event, target: this, currentTarget: this });
     }
   }
   click() { if (!this.disabled) this.dispatchEvent({ type: 'click' }); }
