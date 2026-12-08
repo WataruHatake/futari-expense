@@ -542,6 +542,7 @@
       }
       .vt-btn.active { background: var(--green); color: #fff; }
       :root[data-color-scheme="dark"] .vt-btn.active { color: #0e140c; }
+      .cal-frame { overflow: hidden; overflow: clip; }
       .cal-head, #cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 1px; }
       .cal-head {
         background: var(--card); border: 1px solid var(--line); border-bottom: none;
@@ -621,11 +622,11 @@
       .cal-range-start .cal-chip { border-start-start-radius: 2px; border-end-start-radius: 2px; }
       .cal-range-end .cal-chip { border-start-end-radius: 2px; border-end-end-radius: 2px; }
       @media (max-width: 719px) {
-        .cal-head, #cal-grid {
+        .cal-frame {
           margin-left: calc(env(safe-area-inset-left, 0px) - var(--screen-gutter));
           margin-right: calc(env(safe-area-inset-right, 0px) - var(--screen-gutter));
-          border-inline: 0; border-radius: 0;
         }
+        .cal-head, #cal-grid { border-inline: 0; border-radius: 0; }
         #cal-grid { --cal-inline-padding: 1px; }
         .cal-holiday { padding-inline: 1px; }
         /* Let the ellipsis grow with the seven columns while keeping room for the title. */
@@ -932,8 +933,10 @@ service cloud.firestore {
           <p>表示できる予定がありません。<br />右下の＋ボタンから追加できます。</p>
         </div>
         <div id="plan-cal" class="hidden">
-          <div class="cal-head" aria-hidden="true"><span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span></div>
-          <div id="cal-grid"></div>
+          <div class="cal-frame">
+            <div class="cal-head" aria-hidden="true"><span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span></div>
+            <div id="cal-grid"></div>
+          </div>
           <div class="monthbar cal-monthbar" id="cal-monthbar" role="group" aria-label="カレンダーの月移動">
             <button class="iconbtn" id="cal-prev-month" data-month-step="-1" type="button" aria-label="前の月" aria-controls="cal-grid"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
             <span class="monthlabel" id="cal-month-label" aria-live="polite"></span>
@@ -1789,7 +1792,10 @@ service cloud.firestore {
         return cellsHTML + rangesHTML;
       }
 
+      var calendarMonthMotion;
       function renderCalendar() {
+        var grid = $('cal-grid');
+        var previousMonth = grid.getAttribute('data-month');
         var key = state.viewMonth;
         var cur = currentMonthKey();
         if (!state.calDay || monthKeyOf(state.calDay) !== key) {
@@ -1818,8 +1824,19 @@ service cloud.firestore {
         for (i = 0; i < cells.length; i += 7) {
           html += calendarWeekHTML(cells.slice(i, i + 7), filteredPlans, i / 7 + 1, today, holidays);
         }
-        $('cal-grid').innerHTML = html;
-        Array.prototype.forEach.call($('cal-grid').querySelectorAll('[data-day]'), function (btn) {
+        grid.innerHTML = html;
+        grid.setAttribute('data-month', key);
+        if (previousMonth && previousMonth !== key) {
+          if (calendarMonthMotion) calendarMonthMotion.cancel();
+          if (state.tab === 'plans' && state.planView === 'calendar' && grid.animate
+              && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+            calendarMonthMotion = grid.animate([
+              { transform: 'translateX(' + (key > previousMonth ? 32 : -32) + 'px)', opacity: 0.8 },
+              { transform: 'translateX(0)', opacity: 1 }
+            ], { duration: 180, easing: 'ease-out' });
+          }
+        }
+        Array.prototype.forEach.call(grid.querySelectorAll('[data-day]'), function (btn) {
           btn.addEventListener('click', function () {
             var d = btn.getAttribute('data-day');
             state.calDay = d;
@@ -2408,7 +2425,8 @@ service cloud.firestore {
           var x = event.clientX - start.x, y = event.clientY - start.y;
           var horizontal = Math.abs(x), vertical = Math.abs(y);
           if (horizontal > 12 || vertical > 12) suppressClick = true;
-          if (vertical > 32 || (vertical > 12 && vertical >= horizontal)) start.rejected = true;
+          // Let a diagonal flick settle, but keep a clearly vertical start reserved for scrolling.
+          if (vertical >= 18 && vertical > horizontal * 1.25) start.rejected = true;
           return { x: x, horizontal: horizontal, vertical: vertical };
         }
 
@@ -2442,7 +2460,7 @@ service cloud.firestore {
           if (!start || event.pointerId !== start.id) return;
           var movement = displacement(event);
           var advance = !start.rejected && event.timeStamp - start.time <= 650
-            && movement.horizontal >= 64 && movement.horizontal >= movement.vertical * 2;
+            && movement.horizontal >= 64 && movement.horizontal >= movement.vertical * 1.25;
           start = null;
           if (advance) moveMonth(movement.x < 0 ? 1 : -1);
         });
