@@ -12,6 +12,7 @@ test('旅行の期間と仮予算を1件の予定として保存し、支出と�
   app.input('p-title', '温泉旅行');
   app.input('p-date', '2026-12-31');
   app.input('p-end-date', '2027-01-02');
+  app.input('p-time', '10:30');
   app.input('p-budget', '35000');
   app.byId('p-save').click();
   await app.settle();
@@ -38,6 +39,8 @@ test('旅行の期間と仮予算を1件の予定として保存し、支出と�
   ]) {
     const cell = app.document.querySelector('[data-day="' + date + '"]');
     assert.equal(cell.querySelectorAll('.cal-chip').length, expected ? 1 : 0, date);
+    assert.equal(!!cell.querySelector('.cal-chip-title'), expected, date);
+    assert.equal(!!cell.querySelector('.cal-chip-time'), date === '2026-12-31', date);
     cell.click();
     assert.equal(!!app.byId('cal-detail').querySelector(selector), expected, date);
   }
