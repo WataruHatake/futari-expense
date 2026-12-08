@@ -568,18 +568,26 @@
       }
       .cal-cell.sun .cal-num { color: var(--danger-ink); }
       .cal-cell.sat .cal-num { color: var(--sat); }
+      .cal-cell.holiday .cal-num { color: var(--danger-ink); }
       .cal-num.today { background: var(--green); color: #fff !important; }
       :root[data-color-scheme="dark"] .cal-num.today { color: #0e140c !important; }
       .cal-chips { display: flex; flex-direction: column; gap: 2px; width: 100%; }
-      .cal-chip {
-        display: block; width: 100%; padding: 2px 3px; border-radius: 3px;
-        font-size: 12px; font-weight: 700; line-height: 1.35;
+      .cal-chip, .cal-holiday {
+        --cal-title-size: 10px;
+        display: flex; align-items: center; gap: 1px; min-height: 14px;
+        padding: 1px 3px; border-radius: 2px;
+        font-size: var(--cal-title-size); font-weight: 700; line-height: 1.2;
       }
+      .cal-holiday { background: var(--danger-bg); color: var(--danger-ink); }
+      .cal-day-holiday { color: var(--danger-ink); }
       .cal-chip-title {
-        display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
-      .cal-chip-meta { display: flex; align-items: center; gap: 2px; margin-top: 2px; }
-      .cal-chip-time { font-size: 10px; line-height: 1.2; }
+      .cal-chip-title-text { font-size: var(--cal-title-size); }
+      .cal-chip-time {
+        display: block; padding: 1px 2px 0;
+        color: var(--ink-2); font-size: 9px; font-weight: 700; line-height: 1.2;
+      }
       @media (max-width: 719px) {
         .cal-head, #cal-grid {
           margin-left: calc(env(safe-area-inset-left, 0px) - var(--screen-gutter));
@@ -587,10 +595,9 @@
           border-inline: 0; border-radius: 0;
         }
         .cal-cell { padding: 5px 1px; }
-        .cal-chip { padding-inline: 1px; --cal-title-size: clamp(11px, 2.9vw, 12px); }
+        .cal-chip, .cal-holiday { padding-inline: 1px; }
         /* Give the phone's narrow columns a smaller ellipsis without shrinking the title with it. */
-        .cal-chip-title { font-size: calc(var(--cal-title-size) * 0.4); }
-        .cal-chip-title-text { font-size: var(--cal-title-size); }
+        .cal-chip-title { font-size: 0.3em; }
       }
       .cal-more { font-size: 10px; color: var(--ink-3); font-weight: 700; padding-left: 2px; }
       .cal-none { color: var(--ink-3); font-size: 14px; padding: 4px 2px 2px; }
@@ -657,12 +664,11 @@
       /* The same markers identify people in filters, forms, rows and calendar cells. */
       [data-filter="wataru"], [data-pick="wataru"], [data-person="wataru"] { --marker-radius: 1px; }
       [data-filter="yuna"], [data-pick="yuna"], [data-person="yuna"] { --marker-radius: 1px; --marker-angle: 45deg; }
-      .chip .dot, .pick .dot, .tag .dot, .cal-chip-meta::after {
+      .chip .dot, .pick .dot, .tag .dot, .cal-chip::after {
         border-radius: var(--marker-radius, 50%); transform: rotate(var(--marker-angle, 0deg));
       }
-      .cal-chip-meta::after {
-        content: ""; width: 5px; height: 5px; flex: none;
-        margin: 0 2px 0 auto; background: currentColor;
+      .cal-chip::after {
+        content: ""; width: 4px; height: 4px; flex: none; background: currentColor;
       }
       .pick.active { border-color: var(--green); background: var(--ok-bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--green); }
       .segmented { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); }
@@ -1000,6 +1006,7 @@ service cloud.firestore {
       <div class="sheet" role="dialog" aria-modal="true" id="sheet"></div>
     </div>
 
+    <script src="holidays-jp.js"></script>
     <script>
       'use strict';
 
@@ -1637,6 +1644,10 @@ service cloud.firestore {
         });
       }
 
+      function calendarTitleHTML(title) {
+        return '<span class="cal-chip-title"><span class="cal-chip-title-text">' + esc(title) + '</span></span>';
+      }
+
       function renderCalendar() {
         var key = state.viewMonth;
         var cur = currentMonthKey();
@@ -1660,20 +1671,26 @@ service cloud.firestore {
         for (i = 1; i <= rest; i++) cells.push({ date: nextKey + '-' + pad(i), day: i, out: true });
 
         var today = todayStr();
+        var holidays = window.JP_HOLIDAYS || {};
         var html = '';
         cells.forEach(function (c, idx) {
+          var holiday = holidays[c.date];
+          var label = dateLabel(c.date) + (holiday ? '・' + holiday : '');
           var ps = plansOn(c.date);
-          var chips = '';
+          var chips = holiday
+            ? '<span class="cal-holiday" title="' + esc(holiday) + '">' + calendarTitleHTML(holiday) + '</span>'
+            : '';
           ps.slice(0, 3).forEach(function (p) {
             var who = whoById(p.who);
-            chips += '<span class="cal-chip" data-person="' + who.id + '" title="' + esc(who.name + '・' + p.title) + '" style="background:' + who.color + ';color:var(--person-' + who.id + '-ink)">'
-              + '<span class="cal-chip-title"><span class="cal-chip-title-text">' + esc(p.title) + '</span></span>'
-              + '<span class="cal-chip-meta">' + (c.date === p.date && p.time ? '<span class="cal-chip-time">' + esc(p.time) + '</span>' : '')
-              + '</span></span>';
+            var time = c.date === p.date ? p.time : '';
+            chips += '<span><span class="cal-chip" data-person="' + who.id + '" title="' + esc(who.name + '・' + p.title) + '" style="background:' + who.color + ';color:var(--person-' + who.id + '-ink)">'
+              + calendarTitleHTML(p.title) + '</span>'
+              + (time ? '<span class="cal-chip-time">' + esc(time) + '</span>' : '')
+              + '</span>';
           });
           if (ps.length > 3) chips += '<span class="cal-more">+' + (ps.length - 3) + '件</span>';
           var dowCls = idx % 7 === 0 ? ' sun' : idx % 7 === 6 ? ' sat' : '';
-          html += '<button class="cal-cell' + dowCls + (c.out ? ' out' : '') + (c.date === state.calDay ? ' sel' : '') + '" data-day="' + c.date + '" aria-label="' + dateLabel(c.date) + '">'
+          html += '<button class="cal-cell' + dowCls + (holiday ? ' holiday' : '') + (c.out ? ' out' : '') + (c.date === state.calDay ? ' sel' : '') + '" data-day="' + c.date + '" aria-label="' + esc(label) + '">'
             + '<span class="cal-num' + (c.date === today ? ' today' : '') + '">' + c.day + '</span>'
             + '<span class="cal-chips">' + chips + '</span></button>';
         });
@@ -1693,7 +1710,10 @@ service cloud.firestore {
         });
 
         var dayPlans = plansOn(state.calDay);
-        var detail = '<div class="day-head"><span>' + dateLabel(state.calDay) + '</span></div>';
+        var dayHoliday = holidays[state.calDay];
+        var detail = '<div class="day-head"><span>' + dateLabel(state.calDay) + '</span>'
+          + (dayHoliday ? '<span class="cal-day-holiday">' + esc(dayHoliday) + '</span>' : '')
+          + '</div>';
         if (!dayPlans.length) {
           detail += '<p class="cal-none">この日の予定はありません。</p>';
         } else {
