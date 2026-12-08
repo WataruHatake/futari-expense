@@ -244,15 +244,20 @@ test('demo reload asks before resetting the session, even without a budget draft
 
 test('adding a plan uses the visible month, selected calendar day and selected person', async () => {
   const app = await startApp();
+  const addButton = app.byId('fab');
   app.tab('plans');
   app.byId('next-month').click();
-  app.byId('fab').click();
+  assert.equal(addButton.getAttribute('aria-label'), '予定を追加');
+  addButton.click();
   assert.equal(app.byId('p-date').value, '2027-01-01');
   app.byId('p-cancel').click();
   app.document.querySelector('[data-view="calendar"]').click();
   app.document.querySelector('[data-filter="yuna"]').click();
-  app.document.querySelector('[data-day="2027-01-18"]').click();
-  app.byId('fab').click();
+  const day = app.document.querySelector('[data-day="2027-01-18"]');
+  day.click();
+  assert.equal(app.document.getElementById('cal-add'), null);
+  assert.equal(addButton.getAttribute('aria-label'), day.getAttribute('aria-label') + 'に予定を追加');
+  addButton.click();
   assert.equal(app.byId('p-date').value, '2027-01-18');
   app.input('p-title', '予定テスト');
   app.byId('p-save').click();

@@ -576,8 +576,7 @@
         font-size: 12px; font-weight: 700; line-height: 1.35;
       }
       .cal-chip-title {
-        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
-        overflow: hidden; overflow-wrap: anywhere;
+        display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
       .cal-chip-meta { display: flex; align-items: center; gap: 2px; margin-top: 2px; }
       .cal-chip-time { font-size: 10px; line-height: 1.2; }
@@ -588,12 +587,13 @@
           border-inline: 0; border-radius: 0;
         }
         .cal-cell { padding: 5px 1px; }
-        .cal-chip { padding-inline: 1px; }
+        .cal-chip { padding-inline: 1px; --cal-title-size: clamp(11px, 2.9vw, 12px); }
+        /* Give the phone's narrow columns a smaller ellipsis without shrinking the title with it. */
+        .cal-chip-title { font-size: calc(var(--cal-title-size) * 0.4); }
+        .cal-chip-title-text { font-size: var(--cal-title-size); }
       }
       .cal-more { font-size: 10px; color: var(--ink-3); font-weight: 700; padding-left: 2px; }
       .cal-none { color: var(--ink-3); font-size: 14px; padding: 4px 2px 2px; }
-      #cal-detail .day-head { align-items: center; }
-      #cal-detail .day-head .textbtn { min-height: 36px; }
 
       /* ---------- analysis ---------- */
       .donut-flex { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
@@ -1667,7 +1667,7 @@ service cloud.firestore {
           ps.slice(0, 3).forEach(function (p) {
             var who = whoById(p.who);
             chips += '<span class="cal-chip" data-person="' + who.id + '" title="' + esc(who.name + '・' + p.title) + '" style="background:' + who.color + ';color:var(--person-' + who.id + '-ink)">'
-              + '<span class="cal-chip-title">' + esc(p.title) + '</span>'
+              + '<span class="cal-chip-title"><span class="cal-chip-title-text">' + esc(p.title) + '</span></span>'
               + '<span class="cal-chip-meta">' + (c.date === p.date && p.time ? '<span class="cal-chip-time">' + esc(p.time) + '</span>' : '')
               + '</span></span>';
           });
@@ -1687,13 +1687,13 @@ service cloud.firestore {
               renderAll();
             } else {
               renderCalendar();
+              updateAddButtonLabel();
             }
           });
         });
 
         var dayPlans = plansOn(state.calDay);
-        var detail = '<div class="day-head"><span>' + dateLabel(state.calDay) + '</span>'
-          + '<button class="textbtn" id="cal-add">＋ この日に追加</button></div>';
+        var detail = '<div class="day-head"><span>' + dateLabel(state.calDay) + '</span></div>';
         if (!dayPlans.length) {
           detail += '<p class="cal-none">この日の予定はありません。</p>';
         } else {
@@ -1701,7 +1701,6 @@ service cloud.firestore {
         }
         $('cal-detail').innerHTML = detail;
         bindPlanRows($('cal-detail'));
-        $('cal-add').addEventListener('click', function () { openPlanForm(null, state.calDay); });
       }
 
       function applyPlanView() {
@@ -1712,6 +1711,7 @@ service cloud.firestore {
         Array.prototype.forEach.call(document.querySelectorAll('.vt-btn'), function (b) {
           b.classList.toggle('active', b.getAttribute('data-view') === state.planView);
         });
+        updateAddButtonLabel();
       }
 
       function renderAnalysis() {
@@ -2221,6 +2221,16 @@ service cloud.firestore {
       }
 
       /* ================= 画面遷移・イベント ================= */
+      function updateAddButtonLabel() {
+        var label = '支出を追加';
+        if (state.tab === 'plans') {
+          label = state.planView === 'calendar' && state.calDay
+            ? dateLabel(state.calDay) + 'に予定を追加'
+            : '予定を追加';
+        }
+        $('fab').setAttribute('aria-label', label);
+      }
+
       function setTab(tab) {
         state.tab = tab;
         Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
@@ -2230,6 +2240,7 @@ service cloud.firestore {
           $('panel-' + name).classList.toggle('hidden', name !== tab);
         });
         $('fab').classList.toggle('hidden', !(tab === 'expenses' || tab === 'plans'));
+        updateAddButtonLabel();
         if (tab === 'settings' && state.dataReady) renderSettings();
         if (tab === 'analysis' && state.dataReady) renderAnalysis();
       }
