@@ -285,14 +285,16 @@ export function PlansPanel({
         <>
           <div id="plan-list">
             {listGroups.map((group) => (
-              <Fragment key={group.date}>
+              <div key={group.date} className="day-section">
                 <div className="day-head">
                   <span>{dateLabel(group.date)}</span>
                 </div>
-                {group.items.map((p) => (
-                  <PlanRow key={p.id} plan={p} viewMonth={viewMonth} onSelect={onSelectPlan} />
-                ))}
-              </Fragment>
+                <div className="group-card">
+                  {group.items.map((p) => (
+                    <PlanRow key={p.id} plan={p} viewMonth={viewMonth} onSelect={onSelectPlan} />
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
           {listPlans.length === 0 && (
@@ -442,7 +444,7 @@ export function PlansPanel({
             </span>
           </div>
 
-          <div id="cal-detail">
+          <div id="cal-detail" className="day-section mt-3">
             <div className="day-head">
               <span>{dateLabel(calDay)}</span>
               {dayHoliday && <span className="cal-day-holiday">{dayHoliday}</span>}
@@ -450,7 +452,11 @@ export function PlansPanel({
             {dayPlans.length === 0 ? (
               <p className="cal-none">この日の予定はありません。</p>
             ) : (
-              dayPlans.map((p) => <PlanRow key={p.id} plan={p} viewMonth={viewMonth} onSelect={onSelectPlan} />)
+              <div className="group-card">
+                {dayPlans.map((p) => (
+                  <PlanRow key={p.id} plan={p} viewMonth={viewMonth} onSelect={onSelectPlan} />
+                ))}
+              </div>
             )}
           </div>
         </div>

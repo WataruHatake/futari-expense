@@ -166,7 +166,7 @@ export function ExpenseDialog({
         if (!next && !busy) onClose()
       }}
     >
-      <GlassDialogContent className="w-[min(34rem,calc(100%-1.5rem))] max-h-[calc(100dvh-2rem)]">
+      <GlassDialogContent tint={0.72} className="w-[min(34rem,calc(100%-1.5rem))] max-h-[calc(100dvh-2rem)]">
         <GlassDialogTitle>{isEdit ? '支出を編集' : '支出を追加'}</GlassDialogTitle>
         <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-0.5" id="sheet">
           <div className="field">

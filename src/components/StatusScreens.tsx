@@ -15,17 +15,14 @@ export function SetupScreen({ onStartDemo }: { onStartDemo: () => void }) {
         このページは、わたるとゆなが二人のスマホで同じデータを見て編集できる共有版です。データの保存と同期には Firebase（Googleの無料サービス）を使います。接続設定が入るまではデータは保存されません。設定の前に、画面の見た目だけ先に確認することもできます。
       </p>
 
-      <div className="budget-stage">
-        <div className="budget-aura" aria-hidden="true" />
-        <GlassCard className="p-6">
-          <h2 className="app-h2">まず画面を確認する</h2>
-          <p className="sub">
-            サンプルデータ入りのデモモードで、支出の記録・予定・分析・予算まわりの画面をそのまま触れます。デモ中の入力は保存されず、ページを閉じると消えます。
-          </p>
-          <GlassButton id="btn-demo-setup" material="tinted" size="lg" className="glass-primary w-full" onClick={onStartDemo}>
-            デモモードで画面を確認する
-          </GlassButton>
-        </GlassCard>
+      <div className="card">
+        <h2 className="app-h2">まず画面を確認する</h2>
+        <p className="sub">
+          サンプルデータ入りのデモモードで、支出の記録・予定・分析・予算まわりの画面をそのまま触れます。デモ中の入力は保存されず、ページを閉じると消えます。
+        </p>
+        <GlassButton id="btn-demo-setup" material="tinted" size="lg" className="glass-primary w-full" onClick={onStartDemo}>
+          デモモードで画面を確認する
+        </GlassButton>
       </div>
 
       <div className="card">
@@ -111,7 +108,6 @@ export function LoginScreen({
   return (
     <main id="screen-login" className="screen">
       <div className="login-wrap">
-        <div className="budget-aura" aria-hidden="true" />
         <GlassCard className="p-7 text-center">
           <h1 className="app-h1" style={{ fontSize: 22 }}>
             2人の支出管理
@@ -119,14 +115,14 @@ export function LoginScreen({
           <p className="sub">
             二人の支出と予定を共有するページです。Googleアカウントでログインしてください。データはFirestoreに保存され、二人の端末でリアルタイムに同期されます。
           </p>
-          <div className="mt-4 flex flex-col gap-3">
+          <div className="mt-5 flex flex-col gap-3">
             <GlassButton
               id="btn-login"
               size="lg"
               material="tinted"
               icon={<IconGoogle />}
               iconPosition="start"
-              className="w-full border border-black/15 bg-white text-[#1f1f1f]"
+              className="w-full border border-black/10 bg-white text-[#1f1f1f]"
               onClick={onLogin}
             >
               Googleでログイン
@@ -136,7 +132,7 @@ export function LoginScreen({
                 {error}
               </p>
             )}
-            <p className="small mt-2">アクセスできるのは、Firestoreのルールに登録した二人のアカウントだけです。</p>
+            <p className="small mt-1">アクセスできるのは、Firestoreのルールに登録した二人のアカウントだけです。</p>
             <GlassButton id="btn-demo-login" size="md" className="mx-auto" onClick={onStartDemo}>
               設定なしでデモ画面を見る
             </GlassButton>
@@ -171,7 +167,6 @@ export function LoadErrorScreen({
   return (
     <main id="screen-load-error" className="screen">
       <div className="login-wrap">
-        <div className="budget-aura" aria-hidden="true" />
         <GlassCard className="p-7 text-center">
           <h1 className="app-h1" id="load-status-title" style={{ fontSize: 20 }}>
             {title}

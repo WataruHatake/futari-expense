@@ -106,7 +106,7 @@ export function PlanDialog({
         if (!next && !busy) onClose()
       }}
     >
-      <GlassDialogContent className="w-[min(34rem,calc(100%-1.5rem))] max-h-[calc(100dvh-2rem)]">
+      <GlassDialogContent tint={0.72} className="w-[min(34rem,calc(100%-1.5rem))] max-h-[calc(100dvh-2rem)]">
         <GlassDialogTitle>{isEdit ? '予定を編集' : '予定を追加'}</GlassDialogTitle>
         <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-0.5" id="sheet">
           <div className="plan-dates">

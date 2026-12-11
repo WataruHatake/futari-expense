@@ -1,5 +1,4 @@
 import { GlassButton } from '@/components/liquid-glass/glass-button'
-import { GlassCard } from '@/components/liquid-glass/glass-card'
 import { budgetPeriod, policyForMonth } from '@/lib/budget'
 import { currentMonthKey, daysInMonth, monthShort, yen } from '@/lib/format'
 import { spentInMonth, splitByRatio } from '@/lib/money'
@@ -77,83 +76,80 @@ export function BudgetCard({ viewMonth, expenses, budgetPolicies, now, onGotoSet
   }
 
   return (
-    <div className="budget-stage">
-      <div className="budget-aura" aria-hidden="true" />
-      <GlassCard tint={0.78} className="budget-card" role="region" aria-label="今月の予算">
-        <div className="budget-head">
-          <span className="budget-title" id="budget-title">
-            {title}
-          </span>
-          <span className="carry-note" id="budget-carry">
-            {carryText}
-          </span>
-        </div>
+    <section className="budget-card" aria-label="今月の予算">
+      <div className="budget-head">
+        <span className="budget-title" id="budget-title">
+          {title}
+        </span>
+        <span className="carry-note" id="budget-carry">
+          {carryText}
+        </span>
+      </div>
 
-        {eff > 0 ? (
-          <div id="budget-body">
-            <div className="budget-nums">
-              <div>
-                <span className="num-big" id="b-spent">
-                  {yen(spent)}
-                </span>{' '}
-                <span className="num-sub">
-                  / <span id="b-goal">{yen(eff)}</span>
-                </span>
-              </div>
-              <div className={`remain${remain < 0 ? ' over' : ''}`} id="b-remain-wrap">
-                {remain < 0 ? '超過 ' : '残り '}
-                <b id="b-remain">{yen(Math.abs(remain))}</b>
-              </div>
-            </div>
-            <div className="progress">
-              <div className={barClass} id="b-bar" style={{ width: `${Math.min(100, pct)}%` }} />
-              {viewMonth === cur && (
-                <div
-                  className="pace"
-                  id="b-pace"
-                  style={{ left: `${(effectiveNow.getDate() / daysInMonth(viewMonth)) * 100}%` }}
-                />
-              )}
-            </div>
-            <div className="budget-meta">
-              <span id="b-pct">使用率 {Math.floor(pct)}%</span>
-              <span id="b-sub">
-                {policy.leftoverMode === 'save'
-                  ? `貯金累計 ${yen(period.savings)}`
-                  : `目標 ${yen(baseBudget)}${carryIn > 0 ? ` ＋ 持ち越し ${yen(carryIn)}` : ''}`}
+      {eff > 0 ? (
+        <div id="budget-body">
+          <div className="budget-nums">
+            <div>
+              <span className="num-big" id="b-spent">
+                {yen(spent)}
+              </span>{' '}
+              <span className="num-sub">
+                / <span id="b-goal">{yen(eff)}</span>
               </span>
             </div>
-            <p className="sub mt-2 mb-0" id="budget-contributions">
-              目標の内訳　わたる {yen(shares.wataru)} ／ ゆな {yen(shares.yuna)}
-            </p>
-            <div className="warnings" id="warnings">
-              {warnings.map((w, idx) => (
-                <div key={idx} className={`banner ${w.cls}`}>
-                  {w.cls === 'ok' ? <IconOk /> : <IconWarn />}
-                  <span>{w.text}</span>
-                </div>
-              ))}
+            <div className={`remain${remain < 0 ? ' over' : ''}`} id="b-remain-wrap">
+              {remain < 0 ? '超過 ' : '残り '}
+              <b id="b-remain">{yen(Math.abs(remain))}</b>
             </div>
           </div>
-        ) : (
-          <div id="budget-unset">
-            <p className="sub mt-2" id="budget-unset-message">
-              {policy.month
-                ? 'この月の目標金額は0円です。支出は引き続き記録できます。'
-                : 'この月の目標金額を設定すると、残額の繰り越しや貯金を計算できます。'}
-            </p>
-            <GlassButton
-              id="btn-goto-settings"
-              material="tinted"
-              size="md"
-              className="glass-primary mt-1"
-              onClick={onGotoSettings}
-            >
-              目標金額を設定する
-            </GlassButton>
+          <div className="progress">
+            <div className={barClass} id="b-bar" style={{ width: `${Math.min(100, pct)}%` }} />
+            {viewMonth === cur && (
+              <div
+                className="pace"
+                id="b-pace"
+                style={{ left: `${(effectiveNow.getDate() / daysInMonth(viewMonth)) * 100}%` }}
+              />
+            )}
           </div>
-        )}
-      </GlassCard>
-    </div>
+          <div className="budget-meta">
+            <span id="b-pct">使用率 {Math.floor(pct)}%</span>
+            <span id="b-sub">
+              {policy.leftoverMode === 'save'
+                ? `貯金累計 ${yen(period.savings)}`
+                : `目標 ${yen(baseBudget)}${carryIn > 0 ? ` ＋ 持ち越し ${yen(carryIn)}` : ''}`}
+            </span>
+          </div>
+          <p className="budget-split-line" id="budget-contributions">
+            目標の内訳　わたる {yen(shares.wataru)} ／ ゆな {yen(shares.yuna)}
+          </p>
+          <div className="warnings" id="warnings">
+            {warnings.map((w, idx) => (
+              <div key={idx} className={`banner ${w.cls}`}>
+                {w.cls === 'ok' ? <IconOk /> : <IconWarn />}
+                <span>{w.text}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div id="budget-unset">
+          <p className="sub mt-2" id="budget-unset-message">
+            {policy.month
+              ? 'この月の目標金額は0円です。支出は引き続き記録できます。'
+              : 'この月の目標金額を設定すると、残額の繰り越しや貯金を計算できます。'}
+          </p>
+          <GlassButton
+            id="btn-goto-settings"
+            material="tinted"
+            size="md"
+            className="glass-primary mt-1"
+            onClick={onGotoSettings}
+          >
+            目標金額を設定する
+          </GlassButton>
+        </div>
+      )}
+    </section>
   )
 }

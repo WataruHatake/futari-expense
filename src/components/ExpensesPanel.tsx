@@ -1,5 +1,3 @@
-import { Fragment } from 'react'
-
 import { catById, payerName } from '@/lib/constants'
 import { dateLabel, monthKeyOf, yen } from '@/lib/format'
 import { splitLabel } from '@/lib/money'
@@ -40,31 +38,33 @@ export function ExpensesPanel({ viewMonth, expenses, onSelectExpense }: Expenses
 
       <div id="expense-list">
         {groups.map((group) => (
-          <Fragment key={group.date}>
+          <div key={group.date} className="day-section">
             <div className="day-head">
               <span>{dateLabel(group.date)}</span>
               <span className="day-total">{yen(group.dayTotal)}</span>
             </div>
-            {group.items.map((e) => {
-              const c = catById(e.category)
-              const title = e.title.trim() || c.name
-              const memo = String(e.memo || '').trim()
-              const sub = [title === c.name ? '' : c.name, payerName(e.payer) + splitLabel(e)]
-                .filter(Boolean)
-                .join(' ・ ')
-              return (
-                <button key={e.id} type="button" className="row" data-expense={e.id} onClick={() => onSelectExpense(e)}>
-                  <span className="cat-dot" style={{ background: c.color }} />
-                  <span className="row-main">
-                    <span className="row-title">{title}</span>
-                    {sub && <span className="row-sub">{sub}</span>}
-                    {memo && memo !== title && <span className="row-sub expense-memo">{memo}</span>}
-                  </span>
-                  <span className="row-amount">{yen(e.amount)}</span>
-                </button>
-              )
-            })}
-          </Fragment>
+            <div className="group-card">
+              {group.items.map((e) => {
+                const c = catById(e.category)
+                const title = e.title.trim() || c.name
+                const memo = String(e.memo || '').trim()
+                const sub = [title === c.name ? '' : c.name, payerName(e.payer) + splitLabel(e)]
+                  .filter(Boolean)
+                  .join(' ・ ')
+                return (
+                  <button key={e.id} type="button" className="row" data-expense={e.id} onClick={() => onSelectExpense(e)}>
+                    <span className="cat-dot" style={{ background: c.color }} />
+                    <span className="row-main">
+                      <span className="row-title">{title}</span>
+                      {sub && <span className="row-sub">{sub}</span>}
+                      {memo && memo !== title && <span className="row-sub expense-memo">{memo}</span>}
+                    </span>
+                    <span className="row-amount">{yen(e.amount)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         ))}
       </div>
 

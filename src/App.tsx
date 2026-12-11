@@ -766,11 +766,11 @@ export function App({
         <main id="screen-app" className="screen">
           {mode === 'demo' && (
             <div className="demo-banner" id="demo-banner">
-              <span>デモ表示中：サンプルデータで画面を確認しています。入力した内容は保存されません。</span>
+              <span>デモ表示中（保存されません）</span>
               <span className="spacer" />
-              <GlassButton id="btn-exit-demo" size="sm" onClick={exitDemo}>
-                設定画面に戻る
-              </GlassButton>
+              <button type="button" id="btn-exit-demo" className="demo-exit-btn" onClick={exitDemo}>
+                終了
+              </button>
             </div>
           )}
 
@@ -828,23 +828,6 @@ export function App({
             onGotoSettings={() => setTab('settings')}
           />
 
-          <nav className="tabs-wrap" aria-label="表示切り替え">
-            <GlassTabs
-              key={`${preferences.palette}-${resolveColorScheme(preferences.theme, systemDark)}`}
-              aria-label="表示切り替え"
-              size="lg"
-              value={tab}
-              onValueChange={setTab}
-              className="glass-tabs-full [&>button]:px-2 sm:[&>button]:px-4"
-              options={[
-                { value: 'expenses', label: '支出', icon: <IconReceipt /> },
-                { value: 'plans', label: '予定', icon: <IconCalendar /> },
-                { value: 'analysis', label: '分析', icon: <IconChart /> },
-                { value: 'settings', label: '設定', icon: <IconSettings /> },
-              ]}
-            />
-          </nav>
-
           {tab === 'expenses' && (
             <ExpensesPanel viewMonth={viewMonth} expenses={expenses} onSelectExpense={openExpenseDialog} />
           )}
@@ -901,22 +884,42 @@ export function App({
             />
           )}
 
-          {(tab === 'expenses' || tab === 'plans') && (
-            <div className="fab-wrap">
-              <GlassButton
-                id="fab"
-                material="tinted"
-                size="xl"
-                aria-label={fabLabel}
-                icon={<IconPlus />}
-                className="glass-primary size-14 rounded-full !px-0 shadow-lg"
-                onClick={() => {
-                  if (tab === 'plans') openPlanDialog(null, planView === 'calendar' ? effectiveCalDay : null)
-                  else openExpenseDialog(null)
-                }}
-              />
+          <div className="glass-dock-shell">
+            <div className="glass-dock-inner">
+              <nav className="min-w-0 flex-1" aria-label="表示切り替え">
+                <GlassTabs
+                  key={`${preferences.palette}-${resolveColorScheme(preferences.theme, systemDark)}`}
+                  aria-label="表示切り替え"
+                  size="lg"
+                  value={tab}
+                  onValueChange={setTab}
+                  highlightClassName="bg-white shadow-xs dark:bg-neutral-700"
+                  className="glass-dock-tabs [&>button]:px-2 sm:[&>button]:px-3.5"
+                  options={[
+                    { value: 'expenses', label: '支出', icon: <IconReceipt /> },
+                    { value: 'plans', label: '予定', icon: <IconCalendar /> },
+                    { value: 'analysis', label: '分析', icon: <IconChart /> },
+                    { value: 'settings', label: '設定', icon: <IconSettings /> },
+                  ]}
+                />
+              </nav>
+
+              {(tab === 'expenses' || tab === 'plans') && (
+                <GlassButton
+                  id="fab"
+                  material="tinted"
+                  size="lg"
+                  aria-label={fabLabel}
+                  icon={<IconPlus />}
+                  className="glass-primary size-12 shrink-0 rounded-full !px-0"
+                  onClick={() => {
+                    if (tab === 'plans') openPlanDialog(null, planView === 'calendar' ? effectiveCalDay : null)
+                    else openExpenseDialog(null)
+                  }}
+                />
+              )}
             </div>
-          )}
+          </div>
         </main>
       )}
 
