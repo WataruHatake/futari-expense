@@ -1,6 +1,6 @@
 // 内閣府「国民の祝日」CSV（1955〜2027年、2026-12-08取得）。日付をYYYY-MM-DDに変換。
 // https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv
-window.JP_HOLIDAYS = {
+export const JP_HOLIDAYS: Record<string, string> = {
   "1955-01-01": "元日",
   "1955-01-15": "成人の日",
   "1955-03-21": "春分の日",
