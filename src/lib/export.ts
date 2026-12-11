@@ -1,0 +1,55 @@
+import { catById, payerName, whoById } from './constants'
+import { burdenOf } from './money'
+import { planEndDate } from './plans'
+import type { BudgetPolicy, Expense, Plan } from './types'
+
+export function buildAnalysisExport(params: {
+  mode: 'demo' | 'firebase' | null
+  expenses: readonly Expense[]
+  plans: readonly Plan[]
+  budgetPolicies: readonly BudgetPolicy[]
+  now?: Date
+}) {
+  const { mode, expenses, plans, budgetPolicies, now = new Date() } = params
+  return {
+    schemaVersion: 2,
+    exportedAt: now.toISOString(),
+    source: mode === 'demo' ? 'demo' : 'shared',
+    scope: 'all',
+    currency: 'JPY',
+    notes: {
+      expenses:
+        'title は支出のタイトル、memo は補足メモ。amount は実際の支出額（円）。paidBy はその内訳で、wataru がわたる、yuna がゆなの負担額。',
+      plans:
+        'startDate から endDate 当日までが予定期間。startTime は初日の現地時刻。plannedBudget は予定全体の見積額（円）で、null は未設定。実支出の集計には expenses のみを使う。',
+      budgetPolicies:
+        'effectiveFrom の月から次の変更月まで monthlyBudget と contributionRatio を適用。月末の余剰金は carry なら翌月へ繰越、save なら貯金。',
+    },
+    expenses: expenses.map((e) => ({
+      id: e.id,
+      date: e.date,
+      amount: Number(e.amount),
+      category: catById(e.category).name,
+      payer: payerName(e.payer),
+      paidBy: burdenOf(e),
+      title: e.title,
+      memo: e.memo || '',
+    })),
+    plans: plans.map((p) => ({
+      id: p.id,
+      startDate: p.date,
+      endDate: planEndDate(p),
+      title: p.title,
+      who: whoById(p.who).name,
+      startTime: p.time || null,
+      plannedBudget: p.plannedBudget == null ? null : p.plannedBudget,
+      memo: p.memo || '',
+    })),
+    budgetPolicies: budgetPolicies.map((p) => ({
+      effectiveFrom: p.month,
+      monthlyBudget: p.budget,
+      leftoverMode: p.leftoverMode,
+      contributionRatio: { wataru: p.ratio.wataru, yuna: p.ratio.yuna },
+    })),
+  }
+}
