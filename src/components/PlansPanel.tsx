@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, type CSSProperties } from 'react'
 
-import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group'
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
+import { SoftGlassPillGroup, SoftGlassPillItem } from '@/components/SoftGlass'
 import { PLAN_WHO, whoById } from '@/lib/constants'
 import { currentMonthKey, dateLabel, monthLabel, todayStr, yen } from '@/lib/format'
 import { JP_HOLIDAYS } from '@/lib/holidays-jp'
@@ -419,26 +419,24 @@ export function PlansPanel({
             role="group"
             aria-label="カレンダーの月移動"
           >
-            <GlassButtonGroup material="clear" size="md" aria-label="カレンダー月切替">
-              <GlassButtonGroupItem
+            <SoftGlassPillGroup aria-label="カレンダー月切替">
+              <SoftGlassPillItem
                 id="cal-prev-month"
                 aria-label="前の月"
                 aria-controls="cal-grid"
-                className="px-2.5"
                 onClick={() => stepFromCalendarFooter(-1)}
               >
                 <IconChevronLeft />
-              </GlassButtonGroupItem>
-              <GlassButtonGroupItem
+              </SoftGlassPillItem>
+              <SoftGlassPillItem
                 id="cal-next-month"
                 aria-label="次の月"
                 aria-controls="cal-grid"
-                className="px-2.5"
                 onClick={() => stepFromCalendarFooter(1)}
               >
                 <IconChevronRight />
-              </GlassButtonGroupItem>
-            </GlassButtonGroup>
+              </SoftGlassPillItem>
+            </SoftGlassPillGroup>
             <span className="monthlabel" id="cal-month-label" aria-live="polite">
               {monthLabel(viewMonth)}
             </span>

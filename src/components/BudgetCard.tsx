@@ -1,4 +1,4 @@
-import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { SoftGlassButton } from '@/components/SoftGlass'
 import { budgetPeriod, policyForMonth } from '@/lib/budget'
 import { currentMonthKey, daysInMonth, monthShort, yen } from '@/lib/format'
 import { spentInMonth, splitByRatio } from '@/lib/money'
@@ -139,7 +139,7 @@ export function BudgetCard({ viewMonth, expenses, budgetPolicies, now, onGotoSet
               ? 'この月の目標金額は0円です。支出は引き続き記録できます。'
               : 'この月の目標金額を設定すると、残額の繰り越しや貯金を計算できます。'}
           </p>
-          <GlassButton
+          <SoftGlassButton
             id="btn-goto-settings"
             material="tinted"
             size="md"
@@ -147,7 +147,7 @@ export function BudgetCard({ viewMonth, expenses, budgetPolicies, now, onGotoSet
             onClick={onGotoSettings}
           >
             目標金額を設定する
-          </GlassButton>
+          </SoftGlassButton>
         </div>
       )}
     </section>

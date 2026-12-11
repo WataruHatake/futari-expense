@@ -1,6 +1,6 @@
-import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
+import { SoftGlassButton } from '@/components/SoftGlass'
 import { budgetPeriod } from '@/lib/budget'
 import { PALETTE_IDS, PALETTES } from '@/lib/constants'
 import { currentMonthKey, monthLabel, parseWholeNumber, yen } from '@/lib/format'
@@ -187,7 +187,7 @@ export function SettingsPanel({
             </button>
           </div>
         </div>
-        <GlassButton
+        <SoftGlassButton
           id="btn-save-settings"
           material="tinted"
           size="lg"
@@ -196,7 +196,7 @@ export function SettingsPanel({
           onClick={onSaveBudget}
         >
           保存する
-        </GlassButton>
+        </SoftGlassButton>
         <p className={statusClass} id="settings-saved" role="status">
           {settingsStatus.text}
         </p>
@@ -292,29 +292,29 @@ export function SettingsPanel({
         <p className="small mb-2" id="pref-status" role="status">
           {prefStatus}
         </p>
-        <GlassButton
+        <button
+          type="button"
           id="btn-reload-page"
-          size="lg"
           disabled={reloadDisabled}
-          className="w-full"
+          className="dialog-action dialog-action-quiet w-full"
           onClick={onReloadPage}
         >
           ページを再読み込み
-        </GlassButton>
+        </button>
       </div>
 
       <div className="card">
         <h2 className="app-h2">分析用データ</h2>
         <p className="sub">この端末に読み込み済みの支出・予定と仮予算・月別の予算設定を、全期間まとめてJSONで保存できます。</p>
-        <GlassButton
+        <button
+          type="button"
           id="export-json"
-          size="lg"
           disabled={!exportReady}
-          className="w-full"
+          className="dialog-action dialog-action-quiet w-full"
           onClick={onExportJson}
         >
           JSONをダウンロード
-        </GlassButton>
+        </button>
         <p className="small mt-2" id="export-status" role="status">
           {exportStatus}
         </p>
@@ -337,9 +337,9 @@ export function SettingsPanel({
         <p className="sub mt-2.5">
           データはFirebase（Firestore）に保存され、ログインしている二人の端末でリアルタイムに同期されます。
         </p>
-        <GlassButton id="btn-logout" size="lg" className="w-full" onClick={onLogout}>
+        <button type="button" id="btn-logout" className="dialog-action dialog-action-quiet w-full" onClick={onLogout}>
           {mode === 'demo' ? 'デモを終了して設定画面に戻る' : 'ログアウト'}
-        </GlassButton>
+        </button>
       </div>
     </section>
   )

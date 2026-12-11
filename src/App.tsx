@@ -13,13 +13,12 @@ import {
   IconReceipt,
   IconSettings,
 } from '@/components/Icons'
-import { GlassButton } from '@/components/liquid-glass/glass-button'
-import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group'
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 import { PlanDialog } from '@/components/PlanDialog'
 import { PlansPanel } from '@/components/PlansPanel'
 import { SettingsPanel, type BudgetDraft } from '@/components/SettingsPanel'
+import { SoftGlassButton, SoftGlassPillGroup, SoftGlassPillItem } from '@/components/SoftGlass'
 import { LoadErrorScreen, LoadingScreen, LoginScreen, SetupScreen } from '@/components/StatusScreens'
 import { createDemoBackend, errorMessage, normalizeExpenses, sortExpenses, sortPlans } from '@/lib/backend'
 import { policyForMonth, readBudgetPolicies } from '@/lib/budget'
@@ -780,44 +779,34 @@ export function App({
                 {syncError.message}
               </span>
               {syncError.canRetry && (
-                <GlassButton id="btn-retry-sync" size="sm" onClick={startFirebaseListeners}>
+                <SoftGlassButton id="btn-retry-sync" size="sm" onClick={startFirebaseListeners}>
                   もう一度読み込む
-                </GlassButton>
+                </SoftGlassButton>
               )}
             </div>
           )}
 
           <div className="monthbar">
-            <GlassButtonGroup material="clear" size="md" aria-label="月を移動">
-              <GlassButtonGroupItem
-                id="prev-month"
-                aria-label="前の月"
-                className="px-2.5"
-                onClick={() => moveMonth(-1)}
-              >
+            <SoftGlassPillGroup aria-label="月を移動">
+              <SoftGlassPillItem id="prev-month" aria-label="前の月" onClick={() => moveMonth(-1)}>
                 <IconChevronLeft />
-              </GlassButtonGroupItem>
-              <GlassButtonGroupItem
-                id="next-month"
-                aria-label="次の月"
-                className="px-2.5"
-                onClick={() => moveMonth(1)}
-              >
+              </SoftGlassPillItem>
+              <SoftGlassPillItem id="next-month" aria-label="次の月" onClick={() => moveMonth(1)}>
                 <IconChevronRight />
-              </GlassButtonGroupItem>
-            </GlassButtonGroup>
+              </SoftGlassPillItem>
+            </SoftGlassPillGroup>
 
             <div className="monthlabel" id="month-label">
               {monthLabel(viewMonth)}
             </div>
 
-            <GlassButton
+            <SoftGlassButton
               id="this-month"
               size="md"
               onClick={() => setViewMonth(currentMonthKey(nowFn()))}
             >
               今月
-            </GlassButton>
+            </SoftGlassButton>
           </div>
 
           <BudgetCard
@@ -905,7 +894,7 @@ export function App({
               </nav>
 
               {(tab === 'expenses' || tab === 'plans') && (
-                <GlassButton
+                <SoftGlassButton
                   id="fab"
                   material="tinted"
                   size="lg"

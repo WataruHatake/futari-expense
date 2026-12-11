@@ -1,5 +1,5 @@
-import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { GlassCard } from '@/components/liquid-glass/glass-card'
+import { SoftGlassButton } from '@/components/SoftGlass'
 
 import { IconGoogle } from './Icons'
 
@@ -20,9 +20,9 @@ export function SetupScreen({ onStartDemo }: { onStartDemo: () => void }) {
         <p className="sub">
           サンプルデータ入りのデモモードで、支出の記録・予定・分析・予算まわりの画面をそのまま触れます。デモ中の入力は保存されず、ページを閉じると消えます。
         </p>
-        <GlassButton id="btn-demo-setup" material="tinted" size="lg" className="glass-primary w-full" onClick={onStartDemo}>
+        <SoftGlassButton id="btn-demo-setup" material="tinted" size="lg" className="glass-primary w-full" onClick={onStartDemo}>
           デモモードで画面を確認する
-        </GlassButton>
+        </SoftGlassButton>
       </div>
 
       <div className="card">
@@ -116,7 +116,7 @@ export function LoginScreen({
             二人の支出と予定を共有するページです。Googleアカウントでログインしてください。データはFirestoreに保存され、二人の端末でリアルタイムに同期されます。
           </p>
           <div className="mt-5 flex flex-col gap-3">
-            <GlassButton
+            <SoftGlassButton
               id="btn-login"
               size="lg"
               material="tinted"
@@ -126,16 +126,16 @@ export function LoginScreen({
               onClick={onLogin}
             >
               Googleでログイン
-            </GlassButton>
+            </SoftGlassButton>
             {error && (
               <p className="err-text" id="login-error">
                 {error}
               </p>
             )}
             <p className="small mt-1">アクセスできるのは、Firestoreのルールに登録した二人のアカウントだけです。</p>
-            <GlassButton id="btn-demo-login" size="md" className="mx-auto" onClick={onStartDemo}>
+            <SoftGlassButton id="btn-demo-login" size="md" className="mx-auto" onClick={onStartDemo}>
               設定なしでデモ画面を見る
-            </GlassButton>
+            </SoftGlassButton>
           </div>
         </GlassCard>
       </div>
@@ -175,12 +175,12 @@ export function LoadErrorScreen({
             {message}
           </p>
           <div className="mt-4 flex flex-col gap-3">
-            <GlassButton id="btn-retry-load" material="tinted" size="lg" className="glass-primary w-full" onClick={onRetry}>
+            <SoftGlassButton id="btn-retry-load" material="tinted" size="lg" className="glass-primary w-full" onClick={onRetry}>
               もう一度読み込む
-            </GlassButton>
-            <GlassButton id="btn-switch-account" size="md" className="mx-auto" onClick={onSwitchAccount}>
+            </SoftGlassButton>
+            <SoftGlassButton id="btn-switch-account" size="md" className="mx-auto" onClick={onSwitchAccount}>
               別のGoogleアカウントでログイン
-            </GlassButton>
+            </SoftGlassButton>
           </div>
         </GlassCard>
       </div>
