@@ -3,3 +3,6 @@ dist/
 *.tsbuildinfo
 .DS_Store
 *.local
+.e2e-dist/
+playwright-report/
+test-results/

@@ -786,6 +786,12 @@
   .dialog-action-danger.armed {
     background: var(--danger-ink);
     color: #ffffff;
+    /* Keep the full confirmation readable inside narrow mobile dialogs. */
+    min-height: 46px;
+    height: auto;
+    padding-block: 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   /* ---------- settings ---------- */
