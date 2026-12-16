@@ -1,5 +1,5 @@
+import { CategoryManager, type CategoryProps } from '@/components/CategoryManager'
 import { BudgetCard } from '@/components/BudgetCard'
-import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
 import { SoftGlassButton } from '@/components/SoftGlass'
 import { budgetPeriod } from '@/lib/budget'
@@ -26,7 +26,7 @@ export interface BudgetDraft {
   dirty: boolean
 }
 
-interface SettingsPanelProps {
+interface SettingsPanelProps extends CategoryProps {
   viewMonth: string
   mode: 'demo' | 'firebase' | null
   user: AppUser | null
@@ -58,9 +58,11 @@ const START_TAB_OPTIONS = [
   { value: 'plans', label: '予定' },
   { value: 'analysis', label: '分析' },
   { value: 'settings', label: '設定' },
-]
+] as const
 
 export function SettingsPanel({
+  categories,
+  onSaveCategory,
   viewMonth,
   mode,
   user,
@@ -218,6 +220,11 @@ export function SettingsPanel({
         </div>
       </div>
 
+      <details className="card category-settings">
+        <summary>支出カテゴリ <span>追加・編集</span></summary>
+        <CategoryManager categories={categories} onSaveCategory={onSaveCategory} />
+      </details>
+
       <div className="card">
         <h2 className="app-h2">自分の画面設定</h2>
         <p className="sub">この端末のログインアカウントごとに保存します。</p>
@@ -276,20 +283,24 @@ export function SettingsPanel({
           </div>
         </details>
 
-        <div className="field">
-          <GlassSelect
-            label="起動時に開くタブ"
-            name="startTab"
-            value={preferences.startTab}
-            onValueChange={(next) => {
-              if (next === 'expenses' || next === 'plans' || next === 'analysis' || next === 'settings') {
-                onChangeStartTab(next)
-              }
-            }}
-            options={START_TAB_OPTIONS}
-            className="w-full"
-          />
-        </div>
+        <fieldset className="tab-preference">
+          <legend>起動時に開くタブ</legend>
+          <div className="static-options">
+            {START_TAB_OPTIONS.map(({ value, label }) => (
+              <label key={value}>
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name="startTab"
+                  value={value}
+                  checked={preferences.startTab === value}
+                  onChange={() => onChangeStartTab(value)}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         <p className="small mb-2" id="pref-status" role="status">
           {prefStatus}

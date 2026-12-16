@@ -1,12 +1,13 @@
 import { useState } from 'react'
 
+import { CategoryManager, type CategoryProps } from '@/components/CategoryManager'
 import { CategoryIcon } from '@/components/Icons'
 import { GlassDialog, GlassDialogContent, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
-import { CATEGORIES, PAYERS, SPLIT_MODES } from '@/lib/constants'
+import { PAYERS, SPLIT_MODES } from '@/lib/constants'
 import { currentMonthKey, parseWholeNumber, todayStr, yen } from '@/lib/format'
 import type { Expense, ExpenseWriteInput, PayerId, SplitMode } from '@/lib/types'
 
-interface ExpenseDialogProps {
+interface ExpenseDialogProps extends CategoryProps {
   open: boolean
   existing: Expense | null
   viewMonth: string
@@ -22,6 +23,8 @@ interface ExpenseDialogProps {
 export function ExpenseDialog({
   open,
   existing,
+  categories,
+  onSaveCategory,
   viewMonth,
   now,
   busy,
@@ -39,7 +42,9 @@ export function ExpenseDialog({
 
   const [date, setDate] = useState(existing?.date ?? defaultDate)
   const [title, setTitle] = useState(initialSingleLineTitle)
-  const [category, setCategory] = useState(existing?.category ?? 'food')
+  const [managing, setManaging] = useState(false)
+  const choices = categories.filter(c => !c.archived || c.id === existing?.category)
+  const [category, setCategory] = useState(existing?.category ?? choices[0]?.id ?? '')
   const [amountText, setAmountText] = useState(existing?.amount ? String(existing.amount) : '')
   const [payer, setPayer] = useState<PayerId>(
     existing?.payer === 'yuna' || existing?.payer === 'split' ? existing.payer : 'wataru',
@@ -108,6 +113,10 @@ export function ExpenseDialog({
       onValidationError('金額は1円以上の半角数字で入力してください。')
       return
     }
+    if (!choices.some(c => c.id === category) && category !== existing?.category) {
+      onValidationError('カテゴリを選んでください。')
+      return
+    }
     const data: ExpenseWriteInput = {
       date,
       category,
@@ -164,10 +173,27 @@ export function ExpenseDialog({
     <GlassDialog
       open={open}
       onOpenChange={(next) => {
-        if (!next && !busy) onClose()
+        if (next || busy) return
+        if (managing) setManaging(false)
+        else onClose()
       }}
     >
-      <GlassDialogContent tint={0.95} className="entry-dialog">
+      {managing ? (
+        <GlassDialogContent key="categories" initialFocus="content" tint={0.95} className="entry-dialog">
+          <GlassDialogTitle>支出カテゴリ</GlassDialogTitle>
+          <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-0.5" id="sheet">
+            <CategoryManager
+              categories={categories}
+              onSaveCategory={onSaveCategory}
+              onAdded={id => { setCategory(id); setManaging(false) }}
+            />
+          </div>
+          <button type="button" className="dialog-action dialog-action-quiet" onClick={() => setManaging(false)}>
+            支出の入力に戻る
+          </button>
+        </GlassDialogContent>
+      ) : (
+      <GlassDialogContent key="expense" tint={0.95} className="entry-dialog">
         <GlassDialogTitle>{isEdit ? '支出を編集' : '支出を追加'}</GlassDialogTitle>
         <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-0.5" id="sheet">
           <div className="field expense-amount">
@@ -210,9 +236,13 @@ export function ExpenseDialog({
           </div>
 
           <div className="field">
-            <label>カテゴリ</label>
+            <div className="category-tools">
+              <span>カテゴリ</span>
+              <button type="button" disabled={busy} onClick={() => setManaging(true)}>追加・編集</button>
+            </div>
+            {choices.length === 0 && <p className="sub">「追加・編集」からカテゴリを追加または復元してください。</p>}
             <div className="pick-grid" id="f-cats">
-              {CATEGORIES.map((c) => (
+              {choices.map((c) => (
                 <button
                   key={c.id}
                   type="button"
@@ -223,8 +253,8 @@ export function ExpenseDialog({
                   data-pick={c.id}
                   onClick={() => setCategory(c.id)}
                 >
-                  <CategoryIcon id={c.id} />
-                  {c.name}
+                  <CategoryIcon id={c.id} emoji={c.emoji} />
+                  {c.name}{c.archived && '（削除済み）'}
                 </button>
               ))}
             </div>
@@ -388,6 +418,7 @@ export function ExpenseDialog({
           </div>
         </div>
       </GlassDialogContent>
+      )}
     </GlassDialog>
   )
 }

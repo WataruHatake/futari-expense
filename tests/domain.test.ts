@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { budgetPeriod, policyForMonth, readBudgetPolicies } from '@/lib/budget'
+import { readCategories } from '@/lib/categories'
 import { buildAnalysisExport } from '@/lib/export'
 import { parseWholeNumber } from '@/lib/format'
 import { JP_HOLIDAYS } from '@/lib/holidays-jp'
@@ -149,4 +150,19 @@ describe('予算ポリシー・繰越・貯金・祝日・JSON出力', () => {
     expect(data.plans[0].plannedBudget).toBe(35000)
     expect(data.plans[1].plannedBudget).toBe(0)
   })
+})
+
+it('標準カテゴリの絵文字変更や独自カテゴリの削除後も、JSONは当時のカテゴリ名を含む', () => {
+  const categories = readCategories({
+    food: { emoji: '🍕' },
+    custom_1: { name: '習い事', emoji: '🎹', archived: true },
+    custom_2: { name: ' ', emoji: '🚴' },
+  })
+  expect(categories[0]).toMatchObject({ name: '食事', emoji: '🍕' })
+  expect(categories.some(c => c.id === 'custom_2')).toBe(false)
+  const data = buildAnalysisExport({
+    categories, mode: 'firebase', plans: [], budgetPolicies: [],
+    expenses: [{ id: 'abc', date: '2026-11-11', category: 'custom_1', payer: 'wataru', amount: 5000, title: '', memo: '' }],
+  })
+  expect(data.expenses[0]).toMatchObject({ category: '習い事', amount: 5000 })
 })

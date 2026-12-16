@@ -1,17 +1,18 @@
 import { catById, payerName } from '@/lib/constants'
 import { dateLabel, monthKeyOf, yen } from '@/lib/format'
 import { splitLabel } from '@/lib/money'
-import type { Expense } from '@/lib/types'
+import type { Expense, ExpenseCategory } from '@/lib/types'
 
 import { CategoryIcon, IconChevronRight, IconReceipt } from './Icons'
 
 interface ExpensesPanelProps {
   viewMonth: string
   expenses: readonly Expense[]
+  categories: readonly ExpenseCategory[]
   onSelectExpense: (expense: Expense) => void
 }
 
-export function ExpensesPanel({ viewMonth, expenses, onSelectExpense }: ExpensesPanelProps) {
+export function ExpensesPanel({ viewMonth, expenses, categories, onSelectExpense }: ExpensesPanelProps) {
   const list = expenses.filter((e) => monthKeyOf(e.date) === viewMonth)
 
   const groups: { date: string; dayTotal: number; items: Expense[] }[] = []
@@ -40,7 +41,7 @@ export function ExpensesPanel({ viewMonth, expenses, onSelectExpense }: Expenses
             </div>
             <div className="group-card">
               {group.items.map((e) => {
-                const c = catById(e.category)
+                const c = catById(e.category, categories)
                 const title = e.title.trim() || c.name
                 const memo = String(e.memo || '').trim()
                 const sub = [title === c.name ? '' : c.name, payerName(e.payer)]
@@ -55,7 +56,7 @@ export function ExpensesPanel({ viewMonth, expenses, onSelectExpense }: Expenses
                     onClick={() => onSelectExpense(e)}
                   >
                     <span className="category-icon" style={{ color: c.color }}>
-                      <CategoryIcon id={c.id} />
+                      <CategoryIcon id={c.id} emoji={c.emoji} />
                     </span>
                     <span className="row-main">
                       <span className="row-title">{title}</span>

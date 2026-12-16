@@ -148,6 +148,11 @@ export function createDemoBackend(now: Date = new Date()): AppBackend {
       data.plans = data.plans.filter((x) => x.id !== id)
       emit()
     },
+    saveCategory(id, change) {
+      const records = data.settings.expenseCategories ??= {}
+      records[id] = { ...records[id], ...change }
+      emit()
+    },
     saveSettings(month: string, policy: BudgetPolicyInput) {
       if (!data.settings.budgetHistory) data.settings.budgetHistory = {}
       data.settings.budgetHistory[month] = policy
@@ -298,6 +303,10 @@ export function createFirebaseBackend(
     },
     deletePlan(id) {
       return deleteDoc(doc(db, 'plans', id))
+    },
+    saveCategory(id, change) {
+      // One category at a time, without replacing another device's changes or the budget.
+      return setDoc(setDocRef, { expenseCategories: { [id]: change } }, { merge: true })
     },
     saveSettings(month, policy) {
       // Update only this month's policy, preserving other months and the legacy baseline.

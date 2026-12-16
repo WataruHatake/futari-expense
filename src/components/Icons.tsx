@@ -102,10 +102,12 @@ const categoryShapes = {
   other: <path d="M5 12h.1m6.9 0h.1m6.9 0h.1" strokeWidth="3.5" />,
 }
 
-export function CategoryIcon({ id }: { id: keyof typeof categoryShapes }) {
+export function CategoryIcon({ id, emoji }: { id: string; emoji?: string }) {
+  if (emoji) return <span className="category-emoji" aria-hidden="true">{emoji}</span>
+  const shape = Object.hasOwn(categoryShapes, id) ? categoryShapes[id as keyof typeof categoryShapes] : categoryShapes.other
   return (
     <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      {categoryShapes[id]}
+      {shape}
     </svg>
   )
 }

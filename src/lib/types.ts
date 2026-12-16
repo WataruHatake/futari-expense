@@ -100,7 +100,19 @@ export interface SettingsPolicyRecord {
   ratio?: Partial<BudgetRatio> | null
 }
 
+export interface CategoryRecord {
+  name: string
+  emoji?: string
+  archived?: boolean
+}
+
+export interface ExpenseCategory extends CategoryRecord {
+  id: string
+  color: string
+}
+
 export interface SettingsDoc extends SettingsPolicyRecord {
+  expenseCategories?: Record<string, Partial<CategoryRecord>>
   startMonth?: string | null
   budgetHistory?: Record<string, SettingsPolicyRecord | null | undefined>
 }
@@ -115,6 +127,8 @@ export interface DisplayPreferences {
   theme: ThemeMode
   palette: PaletteId
   startTab: AppTab
+  trendMonths: 3 | 6 | 12
+  trendDirection: 'horizontal' | 'vertical'
 }
 
 export interface AppUser {
@@ -131,5 +145,6 @@ export interface AppBackend {
   addPlan: (plan: PlanWriteInput) => Promise<unknown> | void
   updatePlan: (id: string, plan: PlanWriteInput) => Promise<unknown> | void
   deletePlan: (id: string) => Promise<unknown> | void
+  saveCategory: (id: string, change: Partial<CategoryRecord>) => Promise<unknown> | void
   saveSettings: (month: string, policy: BudgetPolicyInput) => Promise<unknown> | void
 }
