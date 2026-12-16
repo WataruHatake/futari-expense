@@ -106,7 +106,7 @@ export function PlanDialog({
         if (!next && !busy) onClose()
       }}
     >
-      <GlassDialogContent tint={0.72} className="w-[min(34rem,calc(100%-1.5rem))] max-h-[calc(100dvh-2rem)]">
+      <GlassDialogContent tint={0.95} className="entry-dialog">
         <GlassDialogTitle>{isEdit ? '予定を編集' : '予定を追加'}</GlassDialogTitle>
         <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-0.5" id="sheet">
           <div className="plan-dates">
@@ -155,6 +155,7 @@ export function PlanDialog({
                   data-glass-pick=""
                   disabled={busy}
                   className={`pick${who === w.id ? ' active' : ''}`}
+                  aria-pressed={who === w.id}
                   data-pick={w.id}
                   onClick={() => setWho(w.id)}
                 >
@@ -203,11 +204,27 @@ export function PlanDialog({
             />
           </div>
 
+          {isEdit && (
+            <div className="mt-2.5">
+              <button
+                type="button"
+                id="p-delete"
+                data-glass-pick=""
+                disabled={busy}
+                className={`dialog-action dialog-action-danger w-full${armedDelete ? ' armed' : ''}`}
+                onClick={handleDelete}
+              >
+                {armedDelete ? '本当に削除しますか？ 再タップで削除' : 'この予定を削除'}
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="entry-footer">
           <p className={errorClass} id="p-error" role="status">
             {status.text}
           </p>
 
-          <div className="mt-4 flex gap-2.5">
+          <div className="entry-actions">
             <button
               type="button"
               id="p-cancel"
@@ -225,24 +242,9 @@ export function PlanDialog({
               className="dialog-action dialog-action-primary flex-1"
               onClick={handleSave}
             >
-              保存する
+              保存
             </button>
           </div>
-
-          {isEdit && (
-            <div className="mt-2.5">
-              <button
-                type="button"
-                id="p-delete"
-                data-glass-pick=""
-                disabled={busy}
-                className={`dialog-action dialog-action-danger w-full${armedDelete ? ' armed' : ''}`}
-                onClick={handleDelete}
-              >
-                {armedDelete ? '本当に削除しますか？（もう一度タップで削除）' : 'この予定を削除'}
-              </button>
-            </div>
-          )}
         </div>
       </GlassDialogContent>
     </GlassDialog>

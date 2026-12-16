@@ -3,7 +3,7 @@ import { dateLabel, monthKeyOf, yen } from '@/lib/format'
 import { splitLabel } from '@/lib/money'
 import type { Expense } from '@/lib/types'
 
-import { IconReceipt } from './Icons'
+import { CategoryIcon, IconChevronRight, IconReceipt } from './Icons'
 
 interface ExpensesPanelProps {
   viewMonth: string
@@ -13,7 +13,6 @@ interface ExpensesPanelProps {
 
 export function ExpensesPanel({ viewMonth, expenses, onSelectExpense }: ExpensesPanelProps) {
   const list = expenses.filter((e) => monthKeyOf(e.date) === viewMonth)
-  const total = list.reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
 
   const groups: { date: string; dayTotal: number; items: Expense[] }[] = []
   for (const e of list) {
@@ -28,38 +27,44 @@ export function ExpensesPanel({ viewMonth, expenses, onSelectExpense }: Expenses
 
   return (
     <section id="panel-expenses" className="panel">
-      <p className="mini-summary" id="expense-summary">
-        {list.length > 0 && (
-          <>
-            <b>{list.length}件</b> ／ 合計 <b>{yen(total)}</b>（タップで編集）
-          </>
-        )}
-      </p>
+      <h2 className="section-title" id="expense-summary">
+        支出履歴 <span>{list.length}件</span>
+      </h2>
 
       <div id="expense-list">
         {groups.map((group) => (
           <div key={group.date} className="day-section">
             <div className="day-head">
               <span>{dateLabel(group.date)}</span>
-              <span className="day-total">{yen(group.dayTotal)}</span>
+              {group.items.length > 1 && <span className="day-total">計 {yen(group.dayTotal)}</span>}
             </div>
             <div className="group-card">
               {group.items.map((e) => {
                 const c = catById(e.category)
                 const title = e.title.trim() || c.name
                 const memo = String(e.memo || '').trim()
-                const sub = [title === c.name ? '' : c.name, payerName(e.payer) + splitLabel(e)]
+                const sub = [title === c.name ? '' : c.name, payerName(e.payer)]
                   .filter(Boolean)
-                  .join(' ・ ')
+                  .join('・')
                 return (
-                  <button key={e.id} type="button" className="row" data-expense={e.id} onClick={() => onSelectExpense(e)}>
-                    <span className="cat-dot" style={{ background: c.color }} />
+                  <button
+                    key={e.id}
+                    type="button"
+                    className={e.amount >= 1_000_000 ? 'row long-amount' : 'row'}
+                    data-expense={e.id}
+                    onClick={() => onSelectExpense(e)}
+                  >
+                    <span className="category-icon" style={{ color: c.color }}>
+                      <CategoryIcon id={c.id} />
+                    </span>
                     <span className="row-main">
                       <span className="row-title">{title}</span>
                       {sub && <span className="row-sub">{sub}</span>}
+                      {e.payer === 'split' && <span className="row-sub">{splitLabel(e)}</span>}
                       {memo && memo !== title && <span className="row-sub expense-memo">{memo}</span>}
                     </span>
                     <span className="row-amount">{yen(e.amount)}</span>
+                    <IconChevronRight />
                   </button>
                 )
               })}

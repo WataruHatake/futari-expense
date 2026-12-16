@@ -1,3 +1,4 @@
+import { BudgetCard } from '@/components/BudgetCard'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
 import { SoftGlassButton } from '@/components/SoftGlass'
@@ -112,12 +113,12 @@ export function SettingsPanel({
   return (
     <section id="panel-settings" className="panel">
       <div className="card">
-        <h2 className="app-h2">2人の共有予算</h2>
+        <h2 className="app-h2">ふたりの予算</h2>
         <p className="sub" id="set-effective">
-          {monthLabel(viewMonth)}から適用します。次に設定を変更する月まで、この予算を使います。
+          {monthLabel(viewMonth)}から、次の変更月まで適用します。
         </p>
         <div className="field">
-          <label htmlFor="set-budget">目標金額（円）</label>
+          <label htmlFor="set-budget">目標金額</label>
           <div className="amount-wrap">
             <span className="yen">¥</span>
             <input
@@ -131,7 +132,7 @@ export function SettingsPanel({
           </div>
         </div>
         <fieldset className="field ratio-field">
-          <legend>月の負担比（わたる：ゆな）</legend>
+          <legend>ふたりの負担比</legend>
           <div className="split-cols">
             <div>
               <label htmlFor="set-ratio-wataru">わたる</label>
@@ -159,7 +160,7 @@ export function SettingsPanel({
           </p>
         </fieldset>
         <div className="field">
-          <label>月の終わりに余った分の扱い</label>
+          <label>月末に余ったら</label>
           <div className="radio-cards">
             <button
               type="button"
@@ -170,7 +171,7 @@ export function SettingsPanel({
             >
               <span>
                 <b>翌月へ持ち越し</b>
-                <span>余った分が翌月の予算に上乗せされます。</span>
+                <span>翌月の予算に加えます。</span>
               </span>
             </button>
             <button
@@ -182,7 +183,7 @@ export function SettingsPanel({
             >
               <span>
                 <b>貯金する</b>
-                <span>余った分は貯金として積み立て、翌月は目標金額から再スタートします。</span>
+                <span>貯金に加え、翌月は目標金額から始めます。</span>
               </span>
             </button>
           </div>
@@ -195,11 +196,12 @@ export function SettingsPanel({
           className="glass-primary w-full"
           onClick={onSaveBudget}
         >
-          保存する
+          予算を保存
         </SoftGlassButton>
         <p className={statusClass} id="settings-saved" role="status">
           {settingsStatus.text}
         </p>
+        <BudgetCard viewMonth={viewMonth} expenses={expenses} budgetPolicies={budgetPolicies} now={effectiveNow} />
         <div className="mt-1.5">
           <div className="kv">
             <span className="k">集計の開始月</span>

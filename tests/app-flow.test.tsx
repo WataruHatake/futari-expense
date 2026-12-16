@@ -215,6 +215,49 @@ describe('支出・予定のCRUDと書き込み制御', () => {
 })
 
 describe('予算・負担比・分析', () => {
+  it('支出の残り予算に繰り越しを含め、内訳から適用中の予算を確認できる', async () => {
+    const app = await startTestApp({
+      records: {
+        settings: { main: { budget: 30000, leftoverMode: 'carry', startMonth: '2026-11' } },
+        expenses: {
+          old: { date: '2026-11-05', amount: 20000, category: 'food', payer: 'yuna' },
+          current: { date: '2026-12-03', amount: 10000, category: 'food', payer: 'wataru' },
+        },
+      },
+    })
+    expect(app.byId('b-remain')).toHaveTextContent('¥30,000')
+    expect(app.byId('b-goal')).toHaveTextContent('¥40,000')
+    expect(app.byId('b-pct')).toHaveTextContent('25%')
+    expect(app.byId('warnings')).toHaveTextContent('超過の見込み')
+    fireEvent.click(document.querySelector('.budget-details summary')!)
+    expect(app.byId('budget-contributions')).toHaveTextContent(/わたる.*¥15,000.*ゆな.*¥15,000/)
+    fireEvent.click(screen.getByRole('button', { name: '予算を変更する' }))
+    app.input('set-budget', '12345')
+    expect(app.byId('b-goal')).toHaveTextContent('¥40,000')
+    expect(app.byId('set-ratio-preview')).toHaveTextContent('¥6,173')
+    app.selectTab('予定')
+    expect(app.byId('b-goal')).toBeNull()
+    app.selectTab('支出')
+    expect(app.byId('b-remain')).toHaveTextContent('¥30,000')
+  })
+
+  it('予算未設定でも支出を合計し、設定後の超過分を正の金額と見出しで区別する', async () => {
+    const app = await startTestApp({
+      records: {
+        expenses: { a: { date: '2026-12-03', amount: 12000, category: 'food', payer: 'wataru' } },
+      },
+    })
+    expect(app.byId('b-spent')).toHaveTextContent('¥12,000')
+    fireEvent.click(app.byId('btn-goto-settings')!)
+    app.input('set-budget', '10000')
+    fireEvent.click(app.byId('btn-save-settings')!)
+    await flush()
+    app.selectTab('支出')
+    expect(screen.getByRole('heading', { name: '予算オーバー' })).toBeInTheDocument()
+    expect(app.byId('b-remain')).toHaveTextContent('¥2,000')
+    expect(app.byId('b-pct')).toHaveTextContent('120%')
+  })
+
   it('旧予算を保持しつつ月別予算と負担比を保存し、同期通知で下書きを失わない', async () => {
     const app = await startTestApp({
       records: {
@@ -315,7 +358,9 @@ describe('予定カレンダー・複数日帯・祝日・横フリック', () =
     act(() => {
       sendPointer('pointerdown', { timeStamp: 100 })
       sendPointer('pointermove', { clientX: 156, clientY: 228, timeStamp: 150 })
+      expect(grid.style.transform).toContain('translateX(-')
       sendPointer('pointerup', { clientX: 100, clientY: 265, timeStamp: 220 })
+      expect(grid.style.transform).toBe('')
     })
     expect(app.byId('cal-month-label')!.textContent).toBe('2027年2月')
 

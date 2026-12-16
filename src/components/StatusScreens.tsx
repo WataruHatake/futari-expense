@@ -107,37 +107,16 @@ export function LoginScreen({
 }) {
   return (
     <main id="screen-login" className="screen">
-      <div className="login-wrap">
-        <GlassCard className="p-7 text-center">
-          <h1 className="app-h1" style={{ fontSize: 22 }}>
-            2人の支出管理
-          </h1>
-          <p className="sub">
-            二人の支出と予定を共有するページです。Googleアカウントでログインしてください。データはFirestoreに保存され、二人の端末でリアルタイムに同期されます。
-          </p>
-          <div className="mt-5 flex flex-col gap-3">
-            <SoftGlassButton
-              id="btn-login"
-              size="lg"
-              material="tinted"
-              icon={<IconGoogle />}
-              iconPosition="start"
-              className="w-full border border-black/10 bg-white text-[#1f1f1f]"
-              onClick={onLogin}
-            >
-              Googleでログイン
-            </SoftGlassButton>
-            {error && (
-              <p className="err-text" id="login-error">
-                {error}
-              </p>
-            )}
-            <p className="small mt-1">アクセスできるのは、Firestoreのルールに登録した二人のアカウントだけです。</p>
-            <SoftGlassButton id="btn-demo-login" size="md" className="mx-auto" onClick={onStartDemo}>
-              設定なしでデモ画面を見る
-            </SoftGlassButton>
-          </div>
-        </GlassCard>
+      <div className="welcome">
+        <img src="./icon-180.png" width="112" height="112" alt="" />
+        <h1 className="app-h1">2人の支出管理</h1>
+        <p>支出も予定も、ふたりで共有。<br />どちらのスマホからでも記録できます。</p>
+        <button type="button" id="btn-login" onClick={onLogin}>
+          <IconGoogle />Googleでログイン
+        </button>
+        {error && <p className="err-text" id="login-error" role="alert">{error}</p>}
+        <p className="small">登録済みの2人だけがログインできます。</p>
+        <button type="button" id="btn-demo-login" onClick={onStartDemo}>デモを試す</button>
       </div>
     </main>
   )

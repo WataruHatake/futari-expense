@@ -1,155 +1,147 @@
-import { SoftGlassButton } from '@/components/SoftGlass'
 import { budgetPeriod, policyForMonth } from '@/lib/budget'
 import { currentMonthKey, daysInMonth, monthShort, yen } from '@/lib/format'
 import { spentInMonth, splitByRatio } from '@/lib/money'
 import type { BudgetPolicy, Expense } from '@/lib/types'
 
-import { IconOk, IconWarn } from './Icons'
+import { IconChevronRight, IconOk, IconWarn } from './Icons'
 
 interface BudgetCardProps {
   viewMonth: string
   expenses: readonly Expense[]
   budgetPolicies: readonly BudgetPolicy[]
   now?: Date
-  onGotoSettings: () => void
+  onGotoSettings?: () => void
 }
 
-export function BudgetCard({ viewMonth, expenses, budgetPolicies, now, onGotoSettings }: BudgetCardProps) {
-  const effectiveNow = now ?? new Date()
-  const cur = currentMonthKey(effectiveNow)
+function UsageRing({ percent, pace }: { percent: number; pace?: number }) {
+  const usage = Math.floor(percent)
+  const fraction = Math.min(1, percent / 100)
+  const length = 2 * Math.PI * 43
+  return (
+    <div className="usage-ring" id="b-pct">
+      <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" strokeWidth="11">
+        <circle cx="50" cy="50" r="43" stroke="var(--field)" />
+        {fraction > 0 && (
+          <circle
+            id="b-bar"
+            cx="50" cy="50" r="43"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeDasharray={length}
+            strokeDashoffset={length * (1 - fraction)}
+            transform="rotate(-90 50 50)"
+          />
+        )}
+        {pace !== undefined && (
+          <path
+            d="M50 1v12"
+            stroke="var(--ink-2)"
+            strokeWidth="2"
+            strokeLinecap="round"
+            transform={`rotate(${pace * 360} 50 50)`}
+          />
+        )}
+      </svg>
+      <span>使用率</span>
+      <b>{usage.toLocaleString('ja-JP')}%</b>
+    </div>
+  )
+}
+
+export function BudgetCard({ viewMonth, expenses, budgetPolicies, now = new Date(), onGotoSettings }: BudgetCardProps) {
+  const cur = currentMonthKey(now)
   const policy = policyForMonth(budgetPolicies, viewMonth)
-  const baseBudget = policy.budget
-  const period = budgetPeriod(budgetPolicies, expenses, viewMonth, cur)
-  const carryIn = period.carryIn
-  const eff = baseBudget + carryIn
-
-  const title = `${viewMonth === cur ? '今月' : monthShort(viewMonth)}の予算`
-  const carryText = !eff
-    ? ''
-    : carryIn > 0
-      ? `前月からの持ち越し ${yen(carryIn)} を含む`
-      : policy.leftoverMode === 'save'
-        ? '余りは貯金にまわす設定です'
-        : ''
-
+  const { carryIn, savings } = budgetPeriod(budgetPolicies, expenses, viewMonth, cur)
+  const goal = policy.budget + carryIn
   const spent = spentInMonth(expenses, viewMonth)
-  const remain = eff - spent
-  const pct = eff > 0 ? (spent / eff) * 100 : 0
-  const shares = splitByRatio(baseBudget, policy.ratio)
-  const barClass = `fill${remain < 0 ? ' over' : pct >= 80 ? ' warn' : ''}`
+  const remaining = goal - spent
+  const shares = splitByRatio(policy.budget, policy.ratio)
+  const month = viewMonth === cur ? '今月' : monthShort(viewMonth)
 
-  const warnings: { cls: 'danger' | 'warn' | 'ok'; text: string }[] = []
-  if (eff > 0) {
-    if (remain < 0) {
-      warnings.push({ cls: 'danger', text: `今月の上限を ${yen(-remain)} 超えています。` })
-    } else if (viewMonth === cur) {
-      const elapsed = effectiveNow.getDate()
-      const dim = daysInMonth(viewMonth)
-      const projected = elapsed > 0 ? (spent * dim) / elapsed : spent
-      if (pct >= 80) {
-        warnings.push({ cls: 'warn', text: `上限の80%を超えました。残りは ${yen(remain)} です。` })
-      }
-      if (spent > 0 && projected > eff) {
-        warnings.push({
-          cls: 'warn',
-          text: `このペースだと月末には約 ${yen(projected)} になり、上限を ${yen(projected - eff)} ほど超える見込みです。`,
-        })
-      }
-      if (!warnings.length && spent > 0) {
-        warnings.push({
-          cls: 'ok',
-          text: `このペースなら月末は約 ${yen(projected)} の見込みで、上限に収まります。`,
-        })
-      }
-    } else if (viewMonth < cur) {
-      const left = eff - spent
-      if (left > 0) {
-        warnings.push({
-          cls: 'ok',
-          text:
-            policy.leftoverMode === 'save'
-              ? `この月は ${yen(left)} 余り、貯金にまわしました。`
-              : `この月は ${yen(left)} 余り、翌月へ持ち越しました。`,
-        })
-      }
-    }
+  const pace = viewMonth === cur ? now.getDate() / daysInMonth(viewMonth) : undefined
+
+  const breakdown = (
+    <div className="budget-breakdown">
+      <div>目標金額 <b>{yen(policy.budget)}</b></div>
+      <div id="budget-contributions">
+        <span>わたる <b>{yen(shares.wataru)}</b></span>
+        <span>ゆな <b>{yen(shares.yuna)}</b></span>
+      </div>
+      {carryIn > 0 && <div>前月からの持ち越し <b>＋{yen(carryIn)}</b></div>}
+      {policy.leftoverMode === 'save' && <div>貯金累計 <b>{yen(savings)}</b></div>}
+      <div>余った分は{policy.leftoverMode === 'save' ? '貯金' : '翌月へ持ち越し'}</div>
+      {onGotoSettings && pace !== undefined && (
+        <div>今月の経過率 <b>{Math.floor(pace * 100)}%</b></div>
+      )}
+      {onGotoSettings && (
+        <button type="button" onClick={onGotoSettings}>予算を変更する <IconChevronRight /></button>
+      )}
+    </div>
+  )
+
+  // While editing a draft, keep the applied amounts available for comparison.
+  if (!onGotoSettings) {
+    if (!policy.month) return <p className="sub mt-2">適用中の予算はありません。</p>
+    return (
+      <details className="saved-budget">
+        <summary>適用中の予算 <b id="b-goal">{yen(goal)}</b><IconChevronRight /></summary>
+        {breakdown}
+      </details>
+    )
   }
 
-  return (
-    <section className="budget-card" aria-label="今月の予算">
-      <div className="budget-head">
-        <span className="budget-title" id="budget-title">
-          {title}
-        </span>
-        <span className="carry-note" id="budget-carry">
-          {carryText}
-        </span>
-      </div>
+  if (!goal) {
+    return (
+      <section className="budget-card" aria-label={month + 'の予算'} id="budget-unset">
+        <h2>{month}の支出</h2>
+        <b className="balance" id="b-spent">{yen(spent)}</b>
+        <p className="sub">{policy.month ? '目標金額は0円です。支出は記録できます。' : '予算を設定すると、使える残りの金額がわかります。'}</p>
+        <button type="button" id="btn-goto-settings" onClick={onGotoSettings}>目標金額を設定する <IconChevronRight /></button>
+      </section>
+    )
+  }
 
-      {eff > 0 ? (
-        <div id="budget-body">
-          <div className="budget-nums">
-            <div>
-              <span className="num-big" id="b-spent">
-                {yen(spent)}
-              </span>{' '}
-              <span className="num-sub">
-                / <span id="b-goal">{yen(eff)}</span>
-              </span>
-            </div>
-            <div className={`remain${remain < 0 ? ' over' : ''}`} id="b-remain-wrap">
-              {remain < 0 ? '超過 ' : '残り '}
-              <b id="b-remain">{yen(Math.abs(remain))}</b>
-            </div>
-          </div>
-          <div className="progress">
-            <div className={barClass} id="b-bar" style={{ width: `${Math.min(100, pct)}%` }} />
-            {viewMonth === cur && (
-              <div
-                className="pace"
-                id="b-pace"
-                style={{ left: `${(effectiveNow.getDate() / daysInMonth(viewMonth)) * 100}%` }}
-              />
-            )}
-          </div>
-          <div className="budget-meta">
-            <span id="b-pct">使用率 {Math.floor(pct)}%</span>
-            <span id="b-sub">
-              {policy.leftoverMode === 'save'
-                ? `貯金累計 ${yen(period.savings)}`
-                : `目標 ${yen(baseBudget)}${carryIn > 0 ? ` ＋ 持ち越し ${yen(carryIn)}` : ''}`}
-            </span>
-          </div>
-          <p className="budget-split-line" id="budget-contributions">
-            目標の内訳　わたる {yen(shares.wataru)} ／ ゆな {yen(shares.yuna)}
-          </p>
-          <div className="warnings" id="warnings">
-            {warnings.map((w, idx) => (
-              <div key={idx} className={`banner ${w.cls}`}>
-                {w.cls === 'ok' ? <IconOk /> : <IconWarn />}
-                <span>{w.text}</span>
-              </div>
-            ))}
+  const pct = (spent / goal) * 100
+  const projected = pace ? Math.round(spent / pace) : 0
+  const over = remaining < 0
+  const atRisk = projected > goal
+  const nearLimit = viewMonth >= cur && pct >= 80
+  const tone = over ? 'danger' : nearLimit || atRisk ? 'warn' : 'ok'
+  let message = '予算内です'
+  if (over) message = '予算を超えています'
+  else if (viewMonth < cur && remaining > 0) {
+    message = policy.leftoverMode === 'save' ? '残額を貯金しました' : '残額を翌月に持ち越しました'
+  } else if (viewMonth === cur && spent > 0) {
+    const forecast = `月末予測 ${yen(projected)}`
+    message = atRisk
+      ? `${forecast}（${yen(projected - goal)}超過の見込み）`
+      : forecast + (pct >= 80 ? '（予算の80%以上を使用）' : '（予算内）')
+  } else if (!spent) message = 'まだ支出はありません'
+  else if (nearLimit) message = '予算の80%以上を使用'
+
+  return (
+    <section className={`budget-card ${tone}`} aria-label={month + 'の予算'}>
+      <div className={Math.max(goal, spent) >= 1_000_000 || pct >= 1000 ? 'budget-overview long' : 'budget-overview'}>
+        <div className="budget-figures">
+          <h2>{over ? '予算オーバー' : '残り予算'}</h2>
+          <b className="balance" id="b-remain">{yen(Math.abs(remaining))}</b>
+          <div className="budget-totals">
+            <span>支出 <b id="b-spent">{yen(spent)}</b></span>
+            <span>予算 <b id="b-goal">{yen(goal)}</b></span>
           </div>
         </div>
-      ) : (
-        <div id="budget-unset">
-          <p className="sub mt-2" id="budget-unset-message">
-            {policy.month
-              ? 'この月の目標金額は0円です。支出は引き続き記録できます。'
-              : 'この月の目標金額を設定すると、残額の繰り越しや貯金を計算できます。'}
-          </p>
-          <SoftGlassButton
-            id="btn-goto-settings"
-            material="tinted"
-            size="md"
-            className="glass-primary mt-1"
-            onClick={onGotoSettings}
-          >
-            目標金額を設定する
-          </SoftGlassButton>
-        </div>
-      )}
+        <UsageRing percent={pct} pace={pace} />
+      </div>
+      <details className="budget-details">
+        <summary>
+          <span className="forecast" id="warnings">
+            {tone === 'ok' ? <IconOk /> : <IconWarn />}
+            <span>{message}</span>
+          </span>
+          <span className="disclosure-label">内訳 <IconChevronRight /></span>
+        </summary>
+        {breakdown}
+      </details>
     </section>
   )
 }

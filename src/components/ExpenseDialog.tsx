@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { CategoryIcon } from '@/components/Icons'
 import { GlassDialog, GlassDialogContent, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
 import { CATEGORIES, PAYERS, SPLIT_MODES } from '@/lib/constants'
 import { currentMonthKey, parseWholeNumber, todayStr, yen } from '@/lib/format'
@@ -166,9 +167,25 @@ export function ExpenseDialog({
         if (!next && !busy) onClose()
       }}
     >
-      <GlassDialogContent tint={0.72} className="w-[min(34rem,calc(100%-1.5rem))] max-h-[calc(100dvh-2rem)]">
+      <GlassDialogContent tint={0.95} className="entry-dialog">
         <GlassDialogTitle>{isEdit ? '支出を編集' : '支出を追加'}</GlassDialogTitle>
         <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-0.5" id="sheet">
+          <div className="field expense-amount">
+            <label htmlFor="f-amount">金額</label>
+            <div className="amount-wrap">
+              <span className="yen">¥</span>
+              <input
+                type="text"
+                id="f-amount"
+                inputMode="numeric"
+                disabled={busy}
+                placeholder="0"
+                value={amountText}
+                onChange={(e) => handleAmountChange(e.target.value)}
+              />
+            </div>
+          </div>
+
           <div className="field">
             <label htmlFor="f-date">日付</label>
             <input
@@ -202,29 +219,14 @@ export function ExpenseDialog({
                   data-glass-pick=""
                   disabled={busy}
                   className={`pick${category === c.id ? ' active' : ''}`}
+                  aria-pressed={category === c.id}
                   data-pick={c.id}
                   onClick={() => setCategory(c.id)}
                 >
-                  <span className="dot" style={{ background: c.color }} />
+                  <CategoryIcon id={c.id} />
                   {c.name}
                 </button>
               ))}
-            </div>
-          </div>
-
-          <div className="field">
-            <label htmlFor="f-amount">金額</label>
-            <div className="amount-wrap">
-              <span className="yen">¥</span>
-              <input
-                type="text"
-                id="f-amount"
-                inputMode="numeric"
-                disabled={busy}
-                placeholder="0"
-                value={amountText}
-                onChange={(e) => handleAmountChange(e.target.value)}
-              />
             </div>
           </div>
 
@@ -238,6 +240,7 @@ export function ExpenseDialog({
                   data-glass-pick=""
                   disabled={busy}
                   className={`pick${payer === p.id ? ' active' : ''}`}
+                  aria-pressed={payer === p.id}
                   data-pick={p.id}
                   onClick={() => setPayer(p.id)}
                 >
@@ -258,6 +261,7 @@ export function ExpenseDialog({
                     data-glass-pick=""
                     disabled={busy}
                     className={`pick${splitMode === m.id ? ' active' : ''}`}
+                    aria-pressed={splitMode === m.id}
                     data-pick={m.id}
                     onClick={() => setSplitMode(m.id)}
                   >
@@ -341,11 +345,27 @@ export function ExpenseDialog({
             />
           </div>
 
+          {isEdit && (
+            <div className="mt-2.5">
+              <button
+                type="button"
+                id="f-delete"
+                data-glass-pick=""
+                disabled={busy}
+                className={`dialog-action dialog-action-danger w-full${armedDelete ? ' armed' : ''}`}
+                onClick={handleDelete}
+              >
+                {armedDelete ? '本当に削除しますか？ 再タップで削除' : 'この支出を削除'}
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="entry-footer">
           <p className={errorClass} id="f-error" role="status">
             {status.text}
           </p>
 
-          <div className="mt-4 flex gap-2.5">
+          <div className="entry-actions">
             <button
               type="button"
               id="f-cancel"
@@ -363,24 +383,9 @@ export function ExpenseDialog({
               className="dialog-action dialog-action-primary flex-1"
               onClick={handleSave}
             >
-              保存する
+              保存
             </button>
           </div>
-
-          {isEdit && (
-            <div className="mt-2.5">
-              <button
-                type="button"
-                id="f-delete"
-                data-glass-pick=""
-                disabled={busy}
-                className={`dialog-action dialog-action-danger w-full${armedDelete ? ' armed' : ''}`}
-                onClick={handleDelete}
-              >
-                {armedDelete ? '本当に削除しますか？（もう一度タップで削除）' : 'この支出を削除'}
-              </button>
-            </div>
-          )}
         </div>
       </GlassDialogContent>
     </GlassDialog>
