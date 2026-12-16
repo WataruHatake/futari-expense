@@ -1,11 +1,12 @@
 import { catById, payerName, whoById } from './constants'
 import { burdenOf } from './money'
 import { planEndDate } from './plans'
-import type { BudgetPolicy, Expense, Plan } from './types'
+import type { BudgetPolicy, Expense, ExpenseCategory, Plan } from './types'
 
 export function buildAnalysisExport(params: {
   mode: 'demo' | 'firebase' | null
   expenses: readonly Expense[]
+  categories?: readonly ExpenseCategory[]
   plans: readonly Plan[]
   budgetPolicies: readonly BudgetPolicy[]
   now?: Date
@@ -29,7 +30,7 @@ export function buildAnalysisExport(params: {
       id: e.id,
       date: e.date,
       amount: Number(e.amount),
-      category: catById(e.category).name,
+      category: catById(e.category, params.categories).name,
       payer: payerName(e.payer),
       paidBy: burdenOf(e),
       title: e.title,

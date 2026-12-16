@@ -265,6 +265,16 @@ export function createMockFirebaseService(options: {
             records.plans.delete(id)
           }, id)
         },
+        saveCategory(id, change) {
+          return runWriteOp('settings', 'category', () => {
+            const existing = records.settings.get('main') ?? {}
+            const recordsById = existing.expenseCategories ?? {}
+            records.settings.set('main', {
+              ...existing,
+              expenseCategories: { ...recordsById, [id]: { ...recordsById[id], ...change } },
+            })
+          }, id, change)
+        },
         saveSettings(month: string, policy: BudgetPolicyInput) {
           return runWriteOp('settings', 'save', () => {
             const existing = records.settings.get('main') ?? {}

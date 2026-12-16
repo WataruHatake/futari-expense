@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useRef, type CSSProperties } from 'react'
 
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
-import { SoftGlassPillGroup, SoftGlassPillItem } from '@/components/SoftGlass'
+import { MonthNavigation } from '@/components/MonthNavigation'
 import { PLAN_WHO, whoById } from '@/lib/constants'
-import { currentMonthKey, dateLabel, monthLabel, todayStr, yen } from '@/lib/format'
+import { currentMonthKey, dateLabel, todayStr, yen } from '@/lib/format'
 import { JP_HOLIDAYS } from '@/lib/holidays-jp'
 import {
   buildCalendarCells,
@@ -16,7 +16,7 @@ import {
 } from '@/lib/plans'
 import type { Plan, PlanFilterId, PlanViewMode } from '@/lib/types'
 
-import { IconCalendar, IconChevronLeft, IconChevronRight } from './Icons'
+import { IconCalendar, IconChevronRight } from './Icons'
 
 interface PlansPanelProps {
   viewMonth: string
@@ -147,19 +147,6 @@ export function PlansPanel({
     if (!grid || planView !== 'calendar') return
     let start: { id: number; x: number; y: number; time: number; rejected: boolean } | null = null
     let suppressClick = false
-    const motion = window.matchMedia?.('(prefers-reduced-motion: no-preference)')
-
-    // Preview the direction without changing the month or stealing vertical scroll.
-    const resetDrag = (settle = true) => {
-      const transform = grid.style.transform
-      grid.style.transform = ''
-      if (settle && transform && motion?.matches && grid.animate) {
-        motionRef.current = grid.animate(
-          [{ transform }, { transform: 'translateX(0)' }],
-          { duration: 180, easing: 'cubic-bezier(.2,.85,.35,1)' },
-        )
-      }
-    }
 
     function displacement(event: PointerEvent) {
       const x = event.clientX - start!.x
@@ -174,7 +161,6 @@ export function PlansPanel({
     const onDocPointerDown = (event: PointerEvent) => {
       if (!start || event.pointerType !== 'touch' || event.isPrimary) return
       start = null
-      resetDrag()
       suppressClick = true
     }
     const onPointerDown = (event: PointerEvent) => {
@@ -194,22 +180,11 @@ export function PlansPanel({
       }
     }
     const onPointerMove = (event: PointerEvent) => {
-      if (!start || event.pointerId !== start.id) return
-      const { x, horizontal, vertical } = displacement(event)
-      if (start.rejected || !motion?.matches) {
-        resetDrag()
-        return
-      }
-      if (!grid.style.transform && (horizontal <= 12 || horizontal < vertical * 1.25)) return
-      motionRef.current?.cancel()
-      const distance = Math.sign(x) * Math.max(0, horizontal - 12)
-      const offset = distance / (1 + Math.abs(distance) / 56)
-      grid.style.transform = `translateX(${offset}px)`
+      if (start && event.pointerId === start.id) displacement(event)
     }
     const onPointerCancel = (event: PointerEvent) => {
       if (!start || event.pointerId !== start.id) return
       start = null
-      resetDrag()
       suppressClick = true
     }
     const onPointerUp = (event: PointerEvent) => {
@@ -221,7 +196,6 @@ export function PlansPanel({
         movement.horizontal >= 64 &&
         movement.horizontal >= movement.vertical * 1.25
       start = null
-      resetDrag(!advance)
       if (advance) moveMonthRef.current(movement.x < 0 ? 1 : -1)
     }
     const onClickCapture = (event: MouseEvent) => {
@@ -239,8 +213,6 @@ export function PlansPanel({
     grid.addEventListener('click', onClickCapture, true)
 
     return () => {
-      motionRef.current?.cancel()
-      resetDrag(false)
       document.removeEventListener('pointerdown', onDocPointerDown, true)
       grid.removeEventListener('pointerdown', onPointerDown)
       grid.removeEventListener('pointermove', onPointerMove)
@@ -446,34 +418,8 @@ export function PlansPanel({
             </div>
           </div>
 
-          <div
-            className="monthbar cal-monthbar"
-            id="cal-monthbar"
-            ref={monthBarRef}
-            role="group"
-            aria-label="カレンダーの月移動"
-          >
-            <SoftGlassPillGroup aria-label="カレンダー月切替">
-              <SoftGlassPillItem
-                id="cal-prev-month"
-                aria-label="前の月"
-                aria-controls="cal-grid"
-                onClick={() => stepFromCalendarFooter(-1)}
-              >
-                <IconChevronLeft />
-              </SoftGlassPillItem>
-              <SoftGlassPillItem
-                id="cal-next-month"
-                aria-label="次の月"
-                aria-controls="cal-grid"
-                onClick={() => stepFromCalendarFooter(1)}
-              >
-                <IconChevronRight />
-              </SoftGlassPillItem>
-            </SoftGlassPillGroup>
-            <span className="monthlabel" id="cal-month-label" aria-live="polite">
-              {monthLabel(viewMonth)}
-            </span>
+          <div className="cal-monthbar" id="cal-monthbar" ref={monthBarRef}>
+            <MonthNavigation month={viewMonth} onMove={stepFromCalendarFooter} footer />
           </div>
 
           <div id="cal-detail" className="day-section mt-3">

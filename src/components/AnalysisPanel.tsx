@@ -1,25 +1,27 @@
 import { policyForMonth } from '@/lib/budget'
-import { CATEGORIES, whoById } from '@/lib/constants'
-import { addMonths, monthKeyOf, monthLabel, monthShort, yen } from '@/lib/format'
-import { burdenOf, nextContributionText, spentInMonth } from '@/lib/money'
-import type { BudgetPolicy, Expense } from '@/lib/types'
+import { catById, whoById } from '@/lib/constants'
+import { monthKeyOf, yen } from '@/lib/format'
+import { burdenOf, nextContributionText } from '@/lib/money'
+import type { ExpenseCategory } from '@/lib/types'
 
-interface AnalysisPanelProps {
-  viewMonth: string
-  expenses: readonly Expense[]
-  budgetPolicies: readonly BudgetPolicy[]
+import { TrendChart, type TrendChartProps } from './TrendChart'
+
+interface AnalysisPanelProps extends TrendChartProps {
+  categories: readonly ExpenseCategory[]
 }
 
-export function AnalysisPanel({ viewMonth, expenses, budgetPolicies }: AnalysisPanelProps) {
+export function AnalysisPanel({ categories, ...trend }: AnalysisPanelProps) {
+  const { expenses, viewMonth, budgetPolicies } = trend
   const list = expenses.filter((e) => monthKeyOf(e.date) === viewMonth)
   const total = list.reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
 
   // Category breakdown
   const byCat: Record<string, number> = {}
   for (const e of list) {
-    byCat[e.category] = (byCat[e.category] || 0) + (Number(e.amount) || 0)
+    const id = catById(e.category, categories).id
+    byCat[id] = (byCat[id] || 0) + (Number(e.amount) || 0)
   }
-  const parts = CATEGORIES.filter((c) => byCat[c.id] > 0)
+  const parts = categories.filter((c) => byCat[c.id] > 0)
     .map((c) => ({ cat: c, value: byCat[c.id] }))
     .sort((a, b) => b.value - a.value)
 
@@ -32,14 +34,6 @@ export function AnalysisPanel({ viewMonth, expenses, budgetPolicies }: AnalysisP
     offset += len
     return seg
   })
-
-  // 6-month trend bars
-  const months: string[] = []
-  for (let i = 5; i >= 0; i--) months.push(addMonths(viewMonth, -i))
-  const goals = months.map((m) => policyForMonth(budgetPolicies, m).budget)
-  const totals = months.map((m) => spentInMonth(expenses, m))
-  const maxV = Math.max(...totals, ...goals, 1)
-  const hasAnyGoal = goals.some((g) => g > 0)
 
   // Burden per person
   const burden = { wataru: 0, yuna: 0 }
@@ -116,7 +110,7 @@ export function AnalysisPanel({ viewMonth, expenses, budgetPolicies }: AnalysisP
                 {parts.map((p) => (
                   <div key={p.cat.id} className="legend-row">
                     <span className="cat-dot" style={{ background: p.cat.color }} />
-                    <span>{p.cat.name}</span>
+                    <span>{p.cat.emoji} {p.cat.name}</span>
                     <span className="amt">{yen(p.value)}</span>
                     <span className="pct">{Math.round((p.value / total) * 100)}%</span>
                   </div>
@@ -127,26 +121,7 @@ export function AnalysisPanel({ viewMonth, expenses, budgetPolicies }: AnalysisP
         </div>
       </div>
 
-      <div className="card">
-        <h2 className="app-h2">6か月の支出推移</h2>
-        <ul id="bars-area">
-          {months.map((m, idx) => (
-            <li className="trend-row" key={m}>
-              <span>{monthShort(m)}</span>
-              <div className="trend-track">
-                <span style={{ width: `${(totals[idx] / maxV) * 100}%` }} />
-                {goals[idx] > 0 && (
-                  <i style={{ left: `${(goals[idx] / maxV) * 100}%` }} title={`目標 ${yen(goals[idx])}`}>
-                    <span className="sr-only">{monthLabel(m)}の目標 {yen(goals[idx])}</span>
-                  </i>
-                )}
-              </div>
-              <b>{yen(totals[idx])}</b>
-            </li>
-          ))}
-        </ul>
-        {hasAnyGoal && <p className="small mt-2">破線は各月の目標金額です。</p>}
-      </div>
+      <TrendChart {...trend} />
     </section>
   )
 }

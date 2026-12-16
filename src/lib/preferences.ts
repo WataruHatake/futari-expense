@@ -5,6 +5,8 @@ export const DEFAULT_PREFERENCES: DisplayPreferences = {
   theme: 'auto',
   palette: 'original',
   startTab: 'expenses',
+  trendMonths: 6,
+  trendDirection: 'horizontal',
 }
 
 export function preferenceStorageKey(uid: string | null | undefined): string | null {
@@ -34,6 +36,8 @@ export function readDisplayPreferences(
       typeof palette === 'string' && Object.prototype.hasOwnProperty.call(PALETTES, palette)
         ? (palette as PaletteId)
         : 'original',
+    trendMonths: saved?.trendMonths === 3 || saved?.trendMonths === 12 ? saved.trendMonths : 6,
+    trendDirection: saved?.trendDirection === 'vertical' ? 'vertical' : 'horizontal',
     startTab:
       startTab === 'expenses' || startTab === 'plans' || startTab === 'analysis' || startTab === 'settings'
         ? (startTab as AppTab)
@@ -62,7 +66,7 @@ export function resolveColorScheme(theme: ThemeMode, systemDark: boolean): 'ligh
 }
 
 export function applyDocumentTheme(
-  prefs: DisplayPreferences,
+  prefs: Pick<DisplayPreferences, 'theme' | 'palette'>,
   systemDark: boolean,
   root: HTMLElement = document.documentElement,
 ): 'light' | 'dark' {

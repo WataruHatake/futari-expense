@@ -7,8 +7,6 @@ import { ExpensesPanel } from '@/components/ExpensesPanel'
 import {
   IconCalendar,
   IconChart,
-  IconChevronLeft,
-  IconChevronRight,
   IconPlus,
   IconReceipt,
   IconSettings,
@@ -18,10 +16,12 @@ import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 import { PlanDialog } from '@/components/PlanDialog'
 import { PlansPanel } from '@/components/PlansPanel'
 import { SettingsPanel, type BudgetDraft } from '@/components/SettingsPanel'
-import { SoftGlassButton, SoftGlassPillGroup, SoftGlassPillItem } from '@/components/SoftGlass'
+import { MonthNavigation } from '@/components/MonthNavigation'
+import { SoftGlassButton } from '@/components/SoftGlass'
 import { LoadErrorScreen, LoadingScreen, LoginScreen, SetupScreen } from '@/components/StatusScreens'
 import { createDemoBackend, errorMessage, normalizeExpenses, sortExpenses, sortPlans } from '@/lib/backend'
 import { policyForMonth, readBudgetPolicies } from '@/lib/budget'
+import { readCategories, type SaveCategory } from '@/lib/categories'
 import { buildAnalysisExport } from '@/lib/export'
 import { createRealFirebaseService, type FirebaseService } from '@/lib/firebase-service'
 import {
@@ -126,6 +126,7 @@ export function App({
   const [screen, setScreen] = useState<ScreenName>('loading')
   const [mode, setMode] = useState<'demo' | 'firebase' | null>(null)
   const [user, setUser] = useState<AppUser | null>(null)
+  const [categories, setCategories] = useState(() => readCategories(undefined))
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [plans, setPlans] = useState<Plan[]>([])
   const [budgetPolicies, setBudgetPolicies] = useState<BudgetPolicy[]>([])
@@ -192,9 +193,10 @@ export function App({
   )
 
   // Keep document theme attributes & Tailwind dark class synced BEFORE child effects (e.g. GlassLens) measure colors
+  const { theme, palette } = preferences
   useLayoutEffect(() => {
-    applyDocumentTheme(preferences, systemDark)
-  }, [preferences, systemDark])
+    applyDocumentTheme({ theme, palette }, systemDark)
+  }, [theme, palette, systemDark])
 
   useLayoutEffect(() => {
     if (window.scrollY) window.scrollTo(0, 0)
@@ -254,6 +256,7 @@ export function App({
     setDialogBusy(false)
     setDialogStatus({ text: '', kind: '' })
     setSavingBudget(false)
+    setCategories(readCategories(undefined))
     setPendingWriteCount(0)
     setSettingsStatus({ text: '', kind: '' })
     setExportStatus('')
@@ -264,6 +267,7 @@ export function App({
       const normalized = sortExpenses(normalizeExpenses(data.expenses))
       const sortedPlans = sortPlans(data.plans || [])
       const policies = readBudgetPolicies(data.settings || {}, normalized, currentMonthKey(nowFn()))
+      setCategories(readCategories(data.settings?.expenseCategories))
       setExpenses(normalized)
       setPlans(sortedPlans)
       setBudgetPolicies(policies)
@@ -401,7 +405,7 @@ export function App({
     unsubBackendRef.current = demoBackend.start((data) => {
       if (gen !== listenGenRef.current) return
       const policies = readBudgetPolicies(data.settings || {}, normalizeExpenses(data.expenses), currentMonthKey(nowFn()))
-      setBudgetDraft(makeCleanDraft(viewMonth, policies))
+      if (!dataReadyRef.current) setBudgetDraft(makeCleanDraft(viewMonth, policies))
       applyIncomingData(data)
     })
   }, [applyIncomingData, clearWriteUI, loadPrefsForUser, nowFn, teardownListeners, viewMonth])
@@ -621,6 +625,22 @@ export function App({
     [dialog, runDialogWrite],
   )
 
+  const handleSaveCategory: SaveCategory = async (id, change) => {
+    const owner = accountGenRef.current
+    const backend = backendRef.current
+    if (!backend) throw new Error('共有データを読み込めません。')
+    setPendingWriteCount(count => count + 1)
+    try {
+      await backend.saveCategory(id, change)
+    } catch (err) {
+      const message = errorMessage(err, 'カテゴリを保存できませんでした。')
+      if (owner === accountGenRef.current && backendRef.current === backend) notifyToast('error', message)
+      throw new Error(message)
+    } finally {
+      if (owner === accountGenRef.current) setPendingWriteCount(count => Math.max(0, count - 1))
+    }
+  }
+
   // Budget settings save
   const handleSaveBudget = useCallback(async () => {
     if (savingBudget) return
@@ -714,7 +734,7 @@ export function App({
     let url: string | undefined
     let link: HTMLAnchorElement | undefined
     try {
-      const data = buildAnalysisExport({ mode, expenses, plans, budgetPolicies, now: nowFn() })
+      const data = buildAnalysisExport({ mode, expenses, categories, plans, budgetPolicies, now: nowFn() })
       const file = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' })
       url = URL.createObjectURL(file)
       link = document.createElement('a')
@@ -733,7 +753,7 @@ export function App({
         setTimeout(() => URL.revokeObjectURL(toRevoke), 60000)
       }
     }
-  }, [budgetPolicies, expenses, exportReady, mode, notifyToast, nowFn, plans])
+  }, [budgetPolicies, categories, expenses, exportReady, mode, notifyToast, nowFn, plans])
 
   const fabLabel =
     tab === 'plans'
@@ -791,20 +811,10 @@ export function App({
           )}
 
           <header className="monthbar page-header">
-            <h1 className="monthlabel" id="month-label" aria-live="polite">
-              {monthLabel(viewMonth)}
-            </h1>
-            <SoftGlassPillGroup aria-label="月を移動">
-              <SoftGlassPillItem id="prev-month" aria-label="前の月" onClick={() => moveMonth(-1)}>
-                <IconChevronLeft />
-              </SoftGlassPillItem>
-              <SoftGlassPillItem id="this-month" onClick={() => setViewMonth(currentMonthKey(nowFn()))}>
-                今月
-              </SoftGlassPillItem>
-              <SoftGlassPillItem id="next-month" aria-label="次の月" onClick={() => moveMonth(1)}>
-                <IconChevronRight />
-              </SoftGlassPillItem>
-            </SoftGlassPillGroup>
+            <MonthNavigation month={viewMonth} onMove={moveMonth} />
+            <SoftGlassButton id="this-month" pull={false} onClick={() => setViewMonth(currentMonthKey(nowFn()))}>
+              今月
+            </SoftGlassButton>
           </header>
 
           {tab === 'expenses' && (
@@ -816,7 +826,7 @@ export function App({
                 now={effectiveNow}
                 onGotoSettings={() => setTab('settings')}
               />
-              <ExpensesPanel viewMonth={viewMonth} expenses={expenses} onSelectExpense={openExpenseDialog} />
+              <ExpensesPanel viewMonth={viewMonth} categories={categories} expenses={expenses} onSelectExpense={openExpenseDialog} />
             </>
           )}
 
@@ -837,11 +847,20 @@ export function App({
           )}
 
           {tab === 'analysis' && (
-            <AnalysisPanel viewMonth={viewMonth} expenses={expenses} budgetPolicies={budgetPolicies} />
+            <AnalysisPanel
+              viewMonth={viewMonth}
+              categories={categories}
+              expenses={expenses}
+              budgetPolicies={budgetPolicies}
+              preferences={preferences}
+              onChangeTrend={updatePreferences}
+            />
           )}
 
           {tab === 'settings' && (
             <SettingsPanel
+              categories={categories}
+              onSaveCategory={handleSaveCategory}
               viewMonth={viewMonth}
               mode={mode}
               user={user}
@@ -913,6 +932,8 @@ export function App({
 
       {dialog?.kind === 'expense' && (
         <ExpenseDialog
+          categories={categories}
+          onSaveCategory={handleSaveCategory}
           key={dialog.sessionId}
           open={true}
           existing={dialog.existing}

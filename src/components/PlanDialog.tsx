@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { GlassDialog, GlassDialogContent, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
 import { PLAN_WHO } from '@/lib/constants'
@@ -34,6 +34,7 @@ export function PlanDialog({
   onDelete,
   onValidationError,
 }: PlanDialogProps) {
+  const titleRef = useRef<HTMLInputElement>(null)
   const effectiveNow = now ?? new Date()
   const isEdit = !!existing
   const defaultDate = viewMonth === currentMonthKey(effectiveNow) ? todayStr(effectiveNow) : `${viewMonth}-01`
@@ -106,9 +107,22 @@ export function PlanDialog({
         if (!next && !busy) onClose()
       }}
     >
-      <GlassDialogContent tint={0.95} className="entry-dialog">
+      <GlassDialogContent initialFocus={() => titleRef.current} tint={0.95} className="entry-dialog">
         <GlassDialogTitle>{isEdit ? '予定を編集' : '予定を追加'}</GlassDialogTitle>
         <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-0.5" id="sheet">
+          <div className="field">
+            <label htmlFor="p-title">予定</label>
+            <input
+              type="text"
+              ref={titleRef}
+              id="p-title"
+              disabled={busy}
+              placeholder="例：映画を観に行く"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </div>
+
           <div className="plan-dates">
             <div className="field">
               <label htmlFor="p-date">開始日</label>
@@ -122,27 +136,18 @@ export function PlanDialog({
             </div>
             <div className="field">
               <label htmlFor="p-end-date">終了日（複数日のみ）</label>
-              <input
-                type="date"
-                id="p-end-date"
-                min={date}
-                disabled={busy}
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-              />
+              <span className="optional-picker">
+                <input
+                  type="date"
+                  id="p-end-date"
+                  min={date}
+                  disabled={busy}
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+                {!endDate && <span aria-hidden="true">指定なし</span>}
+              </span>
             </div>
-          </div>
-
-          <div className="field">
-            <label htmlFor="p-title">予定</label>
-            <input
-              type="text"
-              id="p-title"
-              disabled={busy}
-              placeholder="例：映画を観に行く"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
           </div>
 
           <div className="field">
@@ -168,13 +173,16 @@ export function PlanDialog({
 
           <div className="field">
             <label htmlFor="p-time">開始時刻（任意）</label>
-            <input
-              type="time"
-              id="p-time"
-              disabled={busy}
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-            />
+            <span className="optional-picker">
+              <input
+                type="time"
+                id="p-time"
+                disabled={busy}
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+              />
+              {!time && <span aria-hidden="true">指定なし</span>}
+            </span>
           </div>
 
           <div className="field">
