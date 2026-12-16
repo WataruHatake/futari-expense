@@ -85,3 +85,27 @@ export function IconGoogle() {
     </svg>
   )
 }
+
+const categoryShapes = {
+  food: <path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18M19 3c-3 1-5 5-5 10h5m0-10v18" />,
+  cafe: <path d="M3 7h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 8h1.5a3 3 0 0 1 0 6H17M3 21h15M7 2v2m5-2v2" />,
+  transport: (
+    <>
+      <rect x="5" y="3" width="14" height="15" rx="4" />
+      <path d="M5 11h14M9 14.5h.1m5.8 0h.1M8 18l-2 3m10-3 2 3" />
+    </>
+  ),
+  play: <path d="M3 10V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v4a2 2 0 0 0 0 4v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4a2 2 0 0 0 0-4Zm12-4v2m0 3v2m0 3v2" />,
+  shopping: <path d="M5 8h14l1 11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM9 10V6a3 3 0 0 1 6 0v4" />,
+  travel: <path d="M3 12 10 9l1-5a1.2 1.2 0 0 1 2.4 0L14 9l7 3v2l-7-1-.5 5 2.5 2v1l-4-1-4 1v-1l2.5-2-.5-5-7 1z" />,
+  gift: <path d="M3 8h18v4H3zm2 4v9h14v-9m-7-4v13M12 8c-6 0-7-5-4-5s4 5 4 5Zm0 0c6 0 7-5 4-5s-4 5-4 5Z" />,
+  other: <path d="M5 12h.1m6.9 0h.1m6.9 0h.1" strokeWidth="3.5" />,
+}
+
+export function CategoryIcon({ id }: { id: keyof typeof categoryShapes }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      {categoryShapes[id]}
+    </svg>
+  )
+}

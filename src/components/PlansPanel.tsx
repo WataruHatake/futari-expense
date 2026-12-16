@@ -65,6 +65,7 @@ function PlanRow({ plan, viewMonth, onSelect }: { plan: Plan; viewMonth: string;
           </span>
         ))}
       </span>
+      <IconChevronRight />
     </button>
   )
 }
@@ -146,6 +147,19 @@ export function PlansPanel({
     if (!grid || planView !== 'calendar') return
     let start: { id: number; x: number; y: number; time: number; rejected: boolean } | null = null
     let suppressClick = false
+    const motion = window.matchMedia?.('(prefers-reduced-motion: no-preference)')
+
+    // Preview the direction without changing the month or stealing vertical scroll.
+    const resetDrag = (settle = true) => {
+      const transform = grid.style.transform
+      grid.style.transform = ''
+      if (settle && transform && motion?.matches && grid.animate) {
+        motionRef.current = grid.animate(
+          [{ transform }, { transform: 'translateX(0)' }],
+          { duration: 180, easing: 'cubic-bezier(.2,.85,.35,1)' },
+        )
+      }
+    }
 
     function displacement(event: PointerEvent) {
       const x = event.clientX - start!.x
@@ -160,6 +174,7 @@ export function PlansPanel({
     const onDocPointerDown = (event: PointerEvent) => {
       if (!start || event.pointerType !== 'touch' || event.isPrimary) return
       start = null
+      resetDrag()
       suppressClick = true
     }
     const onPointerDown = (event: PointerEvent) => {
@@ -179,11 +194,22 @@ export function PlansPanel({
       }
     }
     const onPointerMove = (event: PointerEvent) => {
-      if (start && event.pointerId === start.id) displacement(event)
+      if (!start || event.pointerId !== start.id) return
+      const { x, horizontal, vertical } = displacement(event)
+      if (start.rejected || !motion?.matches) {
+        resetDrag()
+        return
+      }
+      if (!grid.style.transform && (horizontal <= 12 || horizontal < vertical * 1.25)) return
+      motionRef.current?.cancel()
+      const distance = Math.sign(x) * Math.max(0, horizontal - 12)
+      const offset = distance / (1 + Math.abs(distance) / 56)
+      grid.style.transform = `translateX(${offset}px)`
     }
     const onPointerCancel = (event: PointerEvent) => {
       if (!start || event.pointerId !== start.id) return
       start = null
+      resetDrag()
       suppressClick = true
     }
     const onPointerUp = (event: PointerEvent) => {
@@ -195,6 +221,7 @@ export function PlansPanel({
         movement.horizontal >= 64 &&
         movement.horizontal >= movement.vertical * 1.25
       start = null
+      resetDrag(!advance)
       if (advance) moveMonthRef.current(movement.x < 0 ? 1 : -1)
     }
     const onClickCapture = (event: MouseEvent) => {
@@ -212,6 +239,8 @@ export function PlansPanel({
     grid.addEventListener('click', onClickCapture, true)
 
     return () => {
+      motionRef.current?.cancel()
+      resetDrag(false)
       document.removeEventListener('pointerdown', onDocPointerDown, true)
       grid.removeEventListener('pointerdown', onPointerDown)
       grid.removeEventListener('pointermove', onPointerMove)
@@ -262,6 +291,7 @@ export function PlansPanel({
         <button
           type="button"
           className={`chip${planFilter === 'all' ? ' active' : ''}`}
+          aria-pressed={planFilter === 'all'}
           data-filter="all"
           onClick={() => onChangeFilter('all')}
         >
@@ -272,6 +302,7 @@ export function PlansPanel({
             key={who.id}
             type="button"
             className={`chip${planFilter === who.id ? ' active' : ''}`}
+            aria-pressed={planFilter === who.id}
             data-filter={who.id}
             onClick={() => onChangeFilter(who.id)}
           >
@@ -283,6 +314,7 @@ export function PlansPanel({
 
       {planView === 'list' ? (
         <>
+          <h2 className="section-title">予定一覧 <span>{listPlans.length}件</span></h2>
           <div id="plan-list">
             {listGroups.map((group) => (
               <div key={group.date} className="day-section">
@@ -357,6 +389,8 @@ export function PlansPanel({
                           className={`cal-cell${dowCls}${holiday ? ' holiday' : ''}${c.out ? ' out' : ''}${c.date === calDay ? ' sel' : ''}`}
                           data-day={c.date}
                           aria-label={label}
+                          aria-pressed={c.date === calDay}
+                          aria-current={c.date === today ? 'date' : undefined}
                           aria-describedby={describedBy}
                           style={cellStyle}
                           onClick={() => onSelectDay(c.date)}

@@ -37,13 +37,13 @@ export function splitLabel(
   if (e.payer !== 'split') return ''
   if (e.splitMode === 'percent' && e.splitPctWataru != null) {
     const p = Number(e.splitPctWataru) || 0
-    return `（わたる${p}%／ゆな${100 - p}%）`
+    return `わたる${p}%／ゆな${100 - p}%`
   }
   if (e.splitMode === 'amount' && e.splitAmtWataru != null) {
     const b = burdenOf(e)
-    return `（わたる${yen(b.wataru)}／ゆな${yen(b.yuna)}）`
+    return `わたる${yen(b.wataru)}／ゆな${yen(b.yuna)}`
   }
-  return '（均等）'
+  return '均等'
 }
 
 export function validRatio(ratio: unknown): ratio is BudgetRatio {

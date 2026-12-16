@@ -196,6 +196,10 @@ export function App({
     applyDocumentTheme(preferences, systemDark)
   }, [preferences, systemDark])
 
+  useLayoutEffect(() => {
+    if (window.scrollY) window.scrollTo(0, 0)
+  }, [tab])
+
   // Watch OS color scheme changes
   useEffect(() => {
     const mq = window.matchMedia?.('(prefers-color-scheme: dark)')
@@ -765,7 +769,7 @@ export function App({
         <main id="screen-app" className="screen">
           {mode === 'demo' && (
             <div className="demo-banner" id="demo-banner">
-              <span>デモ表示中（保存されません）</span>
+              <span>デモ表示（保存されません）</span>
               <span className="spacer" />
               <button type="button" id="btn-exit-demo" className="demo-exit-btn" onClick={exitDemo}>
                 終了
@@ -786,39 +790,34 @@ export function App({
             </div>
           )}
 
-          <div className="monthbar">
+          <header className="monthbar page-header">
+            <h1 className="monthlabel" id="month-label" aria-live="polite">
+              {monthLabel(viewMonth)}
+            </h1>
             <SoftGlassPillGroup aria-label="月を移動">
               <SoftGlassPillItem id="prev-month" aria-label="前の月" onClick={() => moveMonth(-1)}>
                 <IconChevronLeft />
+              </SoftGlassPillItem>
+              <SoftGlassPillItem id="this-month" onClick={() => setViewMonth(currentMonthKey(nowFn()))}>
+                今月
               </SoftGlassPillItem>
               <SoftGlassPillItem id="next-month" aria-label="次の月" onClick={() => moveMonth(1)}>
                 <IconChevronRight />
               </SoftGlassPillItem>
             </SoftGlassPillGroup>
-
-            <div className="monthlabel" id="month-label">
-              {monthLabel(viewMonth)}
-            </div>
-
-            <SoftGlassButton
-              id="this-month"
-              size="md"
-              onClick={() => setViewMonth(currentMonthKey(nowFn()))}
-            >
-              今月
-            </SoftGlassButton>
-          </div>
-
-          <BudgetCard
-            viewMonth={viewMonth}
-            expenses={expenses}
-            budgetPolicies={budgetPolicies}
-            now={effectiveNow}
-            onGotoSettings={() => setTab('settings')}
-          />
+          </header>
 
           {tab === 'expenses' && (
-            <ExpensesPanel viewMonth={viewMonth} expenses={expenses} onSelectExpense={openExpenseDialog} />
+            <>
+              <BudgetCard
+                viewMonth={viewMonth}
+                expenses={expenses}
+                budgetPolicies={budgetPolicies}
+                now={effectiveNow}
+                onGotoSettings={() => setTab('settings')}
+              />
+              <ExpensesPanel viewMonth={viewMonth} expenses={expenses} onSelectExpense={openExpenseDialog} />
+            </>
           )}
 
           {tab === 'plans' && (
@@ -882,8 +881,8 @@ export function App({
                   size="lg"
                   value={tab}
                   onValueChange={setTab}
-                  highlightClassName="bg-white shadow-xs dark:bg-neutral-700"
-                  className="glass-dock-tabs [&>button]:px-2 sm:[&>button]:px-3.5"
+                  highlightClassName="dock-selection"
+                  className="glass-dock-tabs"
                   options={[
                     { value: 'expenses', label: '支出', icon: <IconReceipt /> },
                     { value: 'plans', label: '予定', icon: <IconCalendar /> },
@@ -900,7 +899,7 @@ export function App({
                   size="lg"
                   aria-label={fabLabel}
                   icon={<IconPlus />}
-                  className="glass-primary size-12 shrink-0 rounded-full !px-0"
+                  className="glass-primary size-14 shrink-0 rounded-full !px-0"
                   onClick={() => {
                     if (tab === 'plans') openPlanDialog(null, planView === 'calendar' ? effectiveCalDay : null)
                     else openExpenseDialog(null)

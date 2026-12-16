@@ -1,6 +1,6 @@
 import { policyForMonth } from '@/lib/budget'
 import { CATEGORIES, whoById } from '@/lib/constants'
-import { addMonths, monthKeyOf, monthLabel, monthShort, shortYen, yen } from '@/lib/format'
+import { addMonths, monthKeyOf, monthLabel, monthShort, yen } from '@/lib/format'
 import { burdenOf, nextContributionText, spentInMonth } from '@/lib/money'
 import type { BudgetPolicy, Expense } from '@/lib/types'
 
@@ -11,7 +11,6 @@ interface AnalysisPanelProps {
 }
 
 export function AnalysisPanel({ viewMonth, expenses, budgetPolicies }: AnalysisPanelProps) {
-  const monthText = monthLabel(viewMonth)
   const list = expenses.filter((e) => monthKeyOf(e.date) === viewMonth)
   const total = list.reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
 
@@ -40,13 +39,6 @@ export function AnalysisPanel({ viewMonth, expenses, budgetPolicies }: AnalysisP
   const goals = months.map((m) => policyForMonth(budgetPolicies, m).budget)
   const totals = months.map((m) => spentInMonth(expenses, m))
   const maxV = Math.max(...totals, ...goals, 1)
-  const W = 640
-  const H = 250
-  const base = 205
-  const top = 30
-  const chartH = base - top
-  const bw = 62
-  const gap = (W - 40 - bw * 6) / 5
   const hasAnyGoal = goals.some((g) => g > 0)
 
   // Burden per person
@@ -56,15 +48,43 @@ export function AnalysisPanel({ viewMonth, expenses, budgetPolicies }: AnalysisP
     burden.wataru += b.wataru
     burden.yuna += b.yuna
   }
-  const bmax = Math.max(burden.wataru, burden.yuna, 1)
+  const wataruPercent = total ? Math.round((burden.wataru / total) * 100) : 0
   const ratio = policyForMonth(budgetPolicies, viewMonth).ratio
 
   return (
     <section id="panel-analysis" className="panel">
       <div className="card">
-        <h2 className="app-h2">
-          カテゴリ別（<span className="ana-month">{monthText}</span>）
-        </h2>
+        <h2 className="app-h2">ふたりの負担額</h2>
+        <div id="burden-area">
+          {(['wataru', 'yuna'] as const).map((id) => {
+            const person = whoById(id)
+            return (
+              <div key={id} className="burden-row">
+                <div className="burden-head">
+                  <span>
+                    {person.name}
+                    {total > 0 && <small>{id === 'wataru' ? wataruPercent : 100 - wataruPercent}%</small>}
+                  </span>
+                  <b>{yen(burden[id])}</b>
+                </div>
+                <div className="bar-track">
+                  <div className="bar-fill" style={{ background: person.color, width: `${(burden[id] / (total || 1)) * 100}%` }} />
+                </div>
+              </div>
+            )
+          })}
+          <div className="contribution-guide">
+            <b>
+              目標　わたる {ratio.wataru}：ゆな {ratio.yuna}
+            </b>
+            <br />
+            {nextContributionText(burden, ratio)}
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <h2 className="app-h2">カテゴリ別の支出</h2>
         <div id="donut-area">
           {!total ? (
             <p className="sub">この月の支出がまだないため、グラフは表示されません。</p>
@@ -87,13 +107,10 @@ export function AnalysisPanel({ viewMonth, expenses, budgetPolicies }: AnalysisP
                       transform="rotate(-90 90 90)"
                     />
                   ))}
-                  <text x="90" y="84" textAnchor="middle" fontSize="12" fill="var(--ink-3)">
-                    合計
-                  </text>
-                  <text x="90" y="106" textAnchor="middle" fontSize="17" fontWeight="700" fill="var(--ink)">
-                    {yen(total)}
-                  </text>
                 </svg>
+                <div className={total >= 1_000_000 ? 'donut-total long' : 'donut-total'}>
+                  合計 <b>{yen(total)}</b>
+                </div>
               </div>
               <div className="legend">
                 {parts.map((p) => (
@@ -111,81 +128,24 @@ export function AnalysisPanel({ viewMonth, expenses, budgetPolicies }: AnalysisP
       </div>
 
       <div className="card">
-        <h2 className="app-h2">月ごとの支出推移</h2>
-        <div id="bars-area">
-          <svg
-            viewBox={`0 0 ${W} ${H}`}
-            style={{ width: '100%', height: 'auto', display: 'block' }}
-            role="img"
-            aria-label="月ごとの支出推移グラフ"
-          >
-            <line x1="12" y1={base} x2={W - 8} y2={base} stroke="var(--line)" strokeWidth="1.5" />
-            {months.map((m, idx) => {
-              const v = totals[idx]
-              const h = Math.max(2, (v / maxV) * chartH)
-              const x = 20 + idx * (bw + gap)
-              const fill = m === viewMonth ? 'var(--green)' : 'var(--green-pale)'
-              const goal = goals[idx]
-              const by = goal > 0 ? base - (goal / maxV) * chartH : null
-              return (
-                <g key={m}>
-                  <rect x={x} y={base - h} width={bw} height={h} rx="5" fill={fill} />
-                  <text x={x + bw / 2} y={base - h - 8} textAnchor="middle" fontSize="17" fontWeight="700" fill="var(--ink)">
-                    {v ? shortYen(v) : '¥0'}
-                  </text>
-                  <text x={x + bw / 2} y={base + 24} textAnchor="middle" fontSize="15" fill="var(--ink-2)">
-                    {monthShort(m)}
-                  </text>
-                  {by !== null && (
-                    <line
-                      x1={x}
-                      y1={by}
-                      x2={x + bw}
-                      y2={by}
-                      className="budget-target"
-                      strokeWidth="1.6"
-                      strokeDasharray="6 5"
-                    >
-                      <title>
-                        {monthLabel(m)}の目標 {yen(goal)}
-                      </title>
-                    </line>
-                  )}
-                </g>
-              )
-            })}
-          </svg>
-          {hasAnyGoal && <p className="small">破線は各月の目標金額です。</p>}
-        </div>
-      </div>
-
-      <div className="card">
-        <h2 className="app-h2">
-          払った人（<span className="ana-month">{monthText}</span>）
-        </h2>
-        <div id="burden-area">
-          {(['wataru', 'yuna'] as const).map((id) => {
-            const person = whoById(id)
-            return (
-              <div key={id} className="burden-row">
-                <div className="burden-head">
-                  <span>{person.name}</span>
-                  <b>{yen(burden[id])}</b>
-                </div>
-                <div className="bar-track">
-                  <div className="bar-fill" style={{ background: person.color, width: `${(burden[id] / bmax) * 100}%` }} />
-                </div>
+        <h2 className="app-h2">6か月の支出推移</h2>
+        <ul id="bars-area">
+          {months.map((m, idx) => (
+            <li className="trend-row" key={m}>
+              <span>{monthShort(m)}</span>
+              <div className="trend-track">
+                <span style={{ width: `${(totals[idx] / maxV) * 100}%` }} />
+                {goals[idx] > 0 && (
+                  <i style={{ left: `${(goals[idx] / maxV) * 100}%` }} title={`目標 ${yen(goals[idx])}`}>
+                    <span className="sr-only">{monthLabel(m)}の目標 {yen(goals[idx])}</span>
+                  </i>
+                )}
               </div>
-            )
-          })}
-          <div className="contribution-guide">
-            <b>
-              目標の負担比　わたる {ratio.wataru}：ゆな {ratio.yuna}
-            </b>
-            <br />
-            {nextContributionText(burden, ratio)}
-          </div>
-        </div>
+              <b>{yen(totals[idx])}</b>
+            </li>
+          ))}
+        </ul>
+        {hasAnyGoal && <p className="small mt-2">破線は各月の目標金額です。</p>}
       </div>
     </section>
   )
