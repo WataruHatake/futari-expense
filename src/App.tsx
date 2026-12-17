@@ -135,7 +135,7 @@ export function App({
   const [viewMonth, setViewMonth] = useState(() => currentMonthKey(nowFn()))
   const [tab, setTab] = useState<AppTab>('expenses')
   const [planFilter, setPlanFilter] = useState<PlanFilterId>('all')
-  const [planView, setPlanView] = useState<PlanViewMode>('list')
+  const [planView, setPlanView] = useState<PlanViewMode>('calendar')
   const [calDayState, setCalDayState] = useState<string | null>(null)
 
   const [preferences, setPreferences] = useState<DisplayPreferences>(DEFAULT_PREFERENCES)

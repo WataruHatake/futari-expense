@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import App from '@/App'
@@ -312,6 +312,25 @@ describe('予算・負担比・分析', () => {
 })
 
 describe('予定カレンダー・複数日帯・祝日・横フリック', () => {
+  it('予定は左のカレンダーで開き、右のタスクに切り替えても選択日と予定が残る', async () => {
+    const app = await startTestApp({
+      records: { plans: { dinner: { date: '2026-12-19', title: '食事会', who: 'both' } } },
+    })
+    app.selectTab('予定')
+    const group = screen.getByRole('radiogroup', { name: '予定の表示方法' })
+    const views = within(group).getAllByRole('radio')
+    expect(views.map(view => view.textContent)).toEqual(['カレンダー', 'タスク'])
+    expect(views[0]).toBeChecked()
+    expect(app.byId('cal-grid')).toBeInTheDocument()
+    fireEvent.click(document.querySelector('[data-day="2026-12-19"]')!)
+    fireEvent.click(views[1])
+    expect(views[1]).toBeChecked()
+    expect(app.byId('plan-list')).toHaveTextContent('食事会')
+    expect(app.byId('cal-grid')).toBeNull()
+    fireEvent.click(views[0])
+    expect(app.byId('cal-detail')).toHaveTextContent('食事会')
+  })
+
   it('複数日予定の帯を週ごとにつなぎ、祝日表示・日付選択・下部月切替が連動する', async () => {
     const app = await startTestApp({
       records: {
@@ -328,7 +347,6 @@ describe('予定カレンダー・複数日帯・祝日・横フリック', () =
       },
     })
     app.selectTab('予定')
-    fireEvent.click(screen.getByText('カレンダー'))
 
     // 2026年12月のカレンダーで翌月の祝日（元日）が見える
     expect(document.querySelector('[data-day="2027-01-01"] .cal-holiday')!.textContent).toBe('元日')
@@ -663,6 +681,7 @@ describe('支出カテゴリと画面の設定', () => {
     app.unmount()
     const reloaded = await startTestApp({ storage })
     expect(reloaded.byId('panel-plans')).toBeInTheDocument()
+    expect(reloaded.byId('cal-grid')).toBeInTheDocument()
     reloaded.mock.switchUser({ uid: 'beta' })
     await flush()
     expect(reloaded.byId('panel-expenses')).toBeInTheDocument()
@@ -709,7 +728,6 @@ describe('支出カテゴリと画面の設定', () => {
   it('予定入力に選択日を引き継ぎ、日付入力より先に予定名を置く', async () => {
     const app = await startTestApp()
     app.selectTab('予定')
-    fireEvent.click(screen.getByText('カレンダー'))
     fireEvent.click(document.querySelector('[data-day="2026-12-19"]')!)
     fireEvent.click(app.byId('fab')!)
     expect(app.byId('sheet')!.querySelector('input')).toBe(app.byId('p-title'))
