@@ -253,8 +253,8 @@ export function PlansPanel({
           onValueChange={onChangeView}
           className="glass-tabs-full"
           options={[
-            { value: 'list', label: 'リスト' },
             { value: 'calendar', label: 'カレンダー' },
+            { value: 'list', label: 'タスク' },
           ]}
         />
       </div>
@@ -286,7 +286,7 @@ export function PlansPanel({
 
       {planView === 'list' ? (
         <>
-          <h2 className="section-title">予定一覧 <span>{listPlans.length}件</span></h2>
+          <h2 className="section-title">タスク一覧 <span>{listPlans.length}件</span></h2>
           <div id="plan-list">
             {listGroups.map((group) => (
               <div key={group.date} className="day-section">
@@ -305,7 +305,7 @@ export function PlansPanel({
             <div className="empty" id="plan-empty">
               <IconCalendar strokeWidth={1.6} />
               <p>
-                表示できる予定がありません。
+                表示できるタスクがありません。
                 <br />
                 右下の＋ボタンから追加できます。
               </p>
