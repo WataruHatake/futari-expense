@@ -44,6 +44,10 @@ export function yen(n: number): string {
   return '¥' + Math.round(n).toLocaleString('ja-JP')
 }
 
+export function amountInYen(n: number): string {
+  return (n < 0 ? '−' : '') + Math.round(Math.abs(n)).toLocaleString('ja-JP') + '円'
+}
+
 export function shortYen(v: number): string {
   if (v >= 10000) {
     const m = v / 10000

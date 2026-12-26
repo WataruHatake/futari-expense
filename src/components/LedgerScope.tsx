@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { payerName } from '@/lib/constants'
-import { yen } from '@/lib/format'
+import { amountInYen, yen } from '@/lib/format'
 import { cashflow, signedYen, type LedgerItem } from '@/lib/ledger'
 import { PRIVATE_UNAVAILABLE } from '@/lib/personal-backend'
 import type { LedgerScope, PersonId, PersonalBackend, PersonalData } from '@/lib/types'
@@ -96,13 +96,18 @@ export function PersonalSetup({ data, failed, retry, onSave, onCancel }: {
   )
 }
 
-export function CashflowSummary({ entries, label }: { entries: readonly LedgerItem[]; label: string }) {
+export function CashflowSummary({ entries, label, statement = false }: {
+  entries: readonly LedgerItem[]
+  label: string
+  statement?: boolean
+}) {
+  const currency = statement ? amountInYen : yen
   const { income, spending, balance } = cashflow(entries)
   return (
-    <dl className="cashflow" aria-label={label}>
-      <div><dt>収入</dt><dd className="positive">{yen(income)}</dd></div>
-      <div><dt>支出</dt><dd>{yen(spending)}</dd></div>
-      <div><dt>収支</dt><dd className={balance < 0 ? 'negative' : ''}>{signedYen(balance)}</dd></div>
+    <dl className={statement ? 'cashflow statement-totals' : 'cashflow'} aria-label={label}>
+      <div><dt>収入</dt><dd className="positive">{currency(income)}</dd></div>
+      <div><dt>支出</dt><dd>{currency(spending)}</dd></div>
+      <div><dt>収支</dt><dd className={balance < 0 ? 'negative' : ''}>{statement ? amountInYen(balance) : signedYen(balance)}</dd></div>
     </dl>
   )
 }

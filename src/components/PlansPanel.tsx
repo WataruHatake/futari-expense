@@ -1,12 +1,12 @@
-import { Fragment, useEffect, useRef, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
-import { MonthNavigation } from '@/components/MonthNavigation'
+import { CalendarFooter, MonthCalendar } from '@/components/MonthCalendar'
 import { PLAN_WHO, whoById } from '@/lib/constants'
 import { currentMonthKey, dateLabel, todayStr, yen } from '@/lib/format'
 import { JP_HOLIDAYS } from '@/lib/holidays-jp'
 import {
-  buildCalendarCells,
+  type CalendarCell,
   CALENDAR_PLAN_LIMIT,
   calendarWeekRanges,
   filterMonthPlans,
@@ -89,6 +89,72 @@ function CalendarChip({ plan, time }: { plan: Plan; time?: string }) {
   )
 }
 
+function planWeek(days: readonly CalendarCell[], row: number, filteredPlans: readonly Plan[]) {
+  const firstDay = days[0].date
+  const lastDay = days[days.length - 1].date
+  const weekPlans = filteredPlans.filter((p) => p.date <= lastDay && planEndDate(p) >= firstDay)
+  const layout = calendarWeekRanges(days, weekPlans, row)
+
+  return {
+    days: days.map((c, col) => {
+      const dayRanges = layout.ranges.filter((r) => r.start <= col && col <= r.end)
+      const describedBy = dayRanges.length ? dayRanges.map((r) => r.id).join(' ') : undefined
+      const lastLane = dayRanges.reduce((acc, r) => Math.max(acc, r.lane), -1)
+      const lane = lastLane >= 0 ? layout.lanes[lastLane] : null
+      const cellStyle = lane
+        ? ({
+            '--cal-day-lanes': lastLane + 1,
+            '--cal-day-timed-lanes': lane.timedBefore + Number(lane.timed),
+          } as CSSProperties)
+        : undefined
+      const dayAllPlans = weekPlans.filter((p) => p.date <= c.date && planEndDate(p) >= c.date)
+      const singleDays = dayAllPlans
+        .filter((p) => planEndDate(p) === p.date)
+        .slice(0, CALENDAR_PLAN_LIMIT - dayRanges.length)
+      const hiddenCount = dayAllPlans.length - dayRanges.length - singleDays.length
+      return {
+        describedBy,
+        style: cellStyle,
+        content: (
+          <>
+            {singleDays.map((p) => (
+              <span key={p.id}>
+                <CalendarChip plan={p} time={p.time} />
+              </span>
+            ))}
+            {hiddenCount > 0 && <span className="cal-more">+{hiddenCount}件</span>}
+          </>
+        ),
+      }
+    }),
+    overlay: layout.ranges.map((range) => {
+      const plan = range.plan
+      const starts = range.firstDay === plan.date ? ' cal-range-start' : ''
+      const ends = range.lastDay === planEndDate(plan) ? ' cal-range-end' : ''
+      const rangeStyle = {
+        gridRow: `${row} / ${row + 1}`,
+        gridColumn: `${range.start + 1} / ${range.end + 2}`,
+        '--cal-range-lane': range.lane,
+        '--cal-range-timed-before': layout.lanes[range.lane].timedBefore,
+      } as CSSProperties
+      return (
+        <span
+          key={range.id}
+          className={`cal-range${starts}${ends}`}
+          id={range.id}
+          aria-hidden="true"
+          data-range-plan={plan.id}
+          data-range-start={range.firstDay}
+          data-range-end={range.lastDay}
+          style={rangeStyle}
+        >
+          <CalendarChip plan={plan} time={range.time} />
+        </span>
+      )
+    }),
+  }
+}
+
 export function PlansPanel({
   viewMonth,
   plans,
@@ -108,124 +174,8 @@ export function PlansPanel({
   const from = `${viewMonth}-01`
   const listPlans = filterMonthPlans(plans, viewMonth, cur, planFilter)
   const filteredPlans = plans.filter((p) => planMatchesFilter(p, planFilter))
-  const cells = buildCalendarCells(viewMonth)
   const dayPlans = plansOn(plans, calDay, planFilter)
   const dayHoliday = JP_HOLIDAYS[calDay]
-
-  const gridRef = useRef<HTMLDivElement>(null)
-  const monthBarRef = useRef<HTMLDivElement>(null)
-  const prevMonthRef = useRef<string>(viewMonth)
-  const motionRef = useRef<Animation | null>(null)
-  const moveMonthRef = useRef(onMoveMonth)
-  moveMonthRef.current = onMoveMonth
-
-  // Animate calendar grid when month changes in calendar view.
-  useEffect(() => {
-    const grid = gridRef.current
-    const prev = prevMonthRef.current
-    prevMonthRef.current = viewMonth
-    if (!grid || !prev || prev === viewMonth || planView !== 'calendar') return
-    if (motionRef.current) motionRef.current.cancel()
-    if (
-      typeof grid.animate === 'function' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: no-preference)').matches
-    ) {
-      motionRef.current = grid.animate(
-        [
-          { transform: `translateX(${viewMonth > prev ? 32 : -32}px)`, opacity: 0.8 },
-          { transform: 'translateX(0)', opacity: 1 },
-        ],
-        { duration: 180, easing: 'ease-out' },
-      )
-    }
-  }, [viewMonth, planView])
-
-  // Diagonal horizontal touch flicks switch calendar months while preserving vertical scroll & taps.
-  useEffect(() => {
-    const grid = gridRef.current
-    if (!grid || planView !== 'calendar') return
-    let start: { id: number; x: number; y: number; time: number; rejected: boolean } | null = null
-    let suppressClick = false
-
-    function displacement(event: PointerEvent) {
-      const x = event.clientX - start!.x
-      const y = event.clientY - start!.y
-      const horizontal = Math.abs(x)
-      const vertical = Math.abs(y)
-      if (horizontal > 12 || vertical > 12) suppressClick = true
-      if (vertical >= 18 && vertical > horizontal * 1.25) start!.rejected = true
-      return { x, horizontal, vertical }
-    }
-
-    const onDocPointerDown = (event: PointerEvent) => {
-      if (!start || event.pointerType !== 'touch' || event.isPrimary) return
-      start = null
-      suppressClick = true
-    }
-    const onPointerDown = (event: PointerEvent) => {
-      start = null
-      suppressClick = false
-      if (event.pointerType !== 'touch') return
-      if (!event.isPrimary) {
-        suppressClick = true
-        return
-      }
-      start = {
-        id: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        time: event.timeStamp,
-        rejected: event.clientX < 20 || event.clientX > window.innerWidth - 20,
-      }
-    }
-    const onPointerMove = (event: PointerEvent) => {
-      if (start && event.pointerId === start.id) displacement(event)
-    }
-    const onPointerCancel = (event: PointerEvent) => {
-      if (!start || event.pointerId !== start.id) return
-      start = null
-      suppressClick = true
-    }
-    const onPointerUp = (event: PointerEvent) => {
-      if (!start || event.pointerId !== start.id) return
-      const movement = displacement(event)
-      const advance =
-        !start.rejected &&
-        event.timeStamp - start.time <= 650 &&
-        movement.horizontal >= 64 &&
-        movement.horizontal >= movement.vertical * 1.25
-      start = null
-      if (advance) moveMonthRef.current(movement.x < 0 ? 1 : -1)
-    }
-    const onClickCapture = (event: MouseEvent) => {
-      if (!suppressClick || event.detail === 0) return
-      suppressClick = false
-      event.preventDefault()
-      event.stopPropagation()
-    }
-
-    document.addEventListener('pointerdown', onDocPointerDown, true)
-    grid.addEventListener('pointerdown', onPointerDown)
-    grid.addEventListener('pointermove', onPointerMove)
-    grid.addEventListener('pointercancel', onPointerCancel)
-    grid.addEventListener('pointerup', onPointerUp)
-    grid.addEventListener('click', onClickCapture, true)
-
-    return () => {
-      document.removeEventListener('pointerdown', onDocPointerDown, true)
-      grid.removeEventListener('pointerdown', onPointerDown)
-      grid.removeEventListener('pointermove', onPointerMove)
-      grid.removeEventListener('pointercancel', onPointerCancel)
-      grid.removeEventListener('pointerup', onPointerUp)
-      grid.removeEventListener('click', onClickCapture, true)
-    }
-  }, [planView])
-
-  const weeks: (typeof cells)[] = []
-  for (let i = 0; i < cells.length; i += 7) {
-    weeks.push(cells.slice(i, i + 7))
-  }
 
   const listGroups: { date: string; items: Plan[] }[] = []
   for (const p of listPlans) {
@@ -236,11 +186,6 @@ export function PlansPanel({
     } else {
       last.items.push(p)
     }
-  }
-
-  const stepFromCalendarFooter = (delta: number) => {
-    onMoveMonth(delta)
-    monthBarRef.current?.scrollIntoView?.({ block: 'nearest' })
   }
 
   return (
@@ -314,113 +259,17 @@ export function PlansPanel({
         </>
       ) : (
         <div id="plan-cal">
-          <div className="cal-frame">
-            <div className="cal-head" aria-hidden="true">
-              <span className="sun">日</span>
-              <span>月</span>
-              <span>火</span>
-              <span>水</span>
-              <span>木</span>
-              <span>金</span>
-              <span className="sat">土</span>
-            </div>
-            <div id="cal-grid" ref={gridRef} data-month={viewMonth}>
-              {weeks.map((days, weekIdx) => {
-                const row = weekIdx + 1
-                const firstDay = days[0].date
-                const lastDay = days[days.length - 1].date
-                const weekPlans = filteredPlans.filter((p) => p.date <= lastDay && planEndDate(p) >= firstDay)
-                const layout = calendarWeekRanges(days, weekPlans, row)
+          <MonthCalendar
+            variant="plans"
+            viewMonth={viewMonth}
+            today={today}
+            selected={calDay}
+            onSelectDay={onSelectDay}
+            onMoveMonth={onMoveMonth}
+            renderWeek={(days, row) => planWeek(days, row, filteredPlans)}
+          />
 
-                return (
-                  <Fragment key={firstDay}>
-                    {days.map((c, col) => {
-                      const holiday = JP_HOLIDAYS[c.date]
-                      const label = dateLabel(c.date) + (holiday ? `・${holiday}` : '')
-                      const dayRanges = layout.ranges.filter((r) => r.start <= col && col <= r.end)
-                      const describedBy = dayRanges.length ? dayRanges.map((r) => r.id).join(' ') : undefined
-                      const lastLane = dayRanges.reduce((acc, r) => Math.max(acc, r.lane), -1)
-                      const lane = lastLane >= 0 ? layout.lanes[lastLane] : null
-                      const cellStyle = lane
-                        ? ({
-                            '--cal-day-lanes': lastLane + 1,
-                            '--cal-day-timed-lanes': lane.timedBefore + Number(lane.timed),
-                          } as CSSProperties)
-                        : undefined
-                      const dayAllPlans = weekPlans.filter((p) => p.date <= c.date && planEndDate(p) >= c.date)
-                      const singleDays = dayAllPlans
-                        .filter((p) => planEndDate(p) === p.date)
-                        .slice(0, CALENDAR_PLAN_LIMIT - dayRanges.length)
-                      const hiddenCount = dayAllPlans.length - dayRanges.length - singleDays.length
-                      const dowCls = col === 0 ? ' sun' : col === 6 ? ' sat' : ''
-
-                      return (
-                        <button
-                          key={c.date}
-                          type="button"
-                          className={`cal-cell${dowCls}${holiday ? ' holiday' : ''}${c.out ? ' out' : ''}${c.date === calDay ? ' sel' : ''}`}
-                          data-day={c.date}
-                          aria-label={label}
-                          aria-pressed={c.date === calDay}
-                          aria-current={c.date === today ? 'date' : undefined}
-                          aria-describedby={describedBy}
-                          style={cellStyle}
-                          onClick={() => onSelectDay(c.date)}
-                        >
-                          <span className={`cal-num${c.date === today ? ' today' : ''}`}>{c.day}</span>
-                          <span className="cal-chips">
-                            {holiday && (
-                              <span className="cal-holiday" title={holiday}>
-                                <span className="cal-chip-title">
-                                  <span className="cal-chip-title-text">{holiday}</span>
-                                </span>
-                              </span>
-                            )}
-                            {singleDays.map((p) => (
-                              <span key={p.id}>
-                                <CalendarChip plan={p} time={p.time} />
-                              </span>
-                            ))}
-                            {hiddenCount > 0 && <span className="cal-more">+{hiddenCount}件</span>}
-                          </span>
-                        </button>
-                      )
-                    })}
-
-                    {layout.ranges.map((range) => {
-                      const plan = range.plan
-                      const starts = range.firstDay === plan.date ? ' cal-range-start' : ''
-                      const ends = range.lastDay === planEndDate(plan) ? ' cal-range-end' : ''
-                      const rangeStyle = {
-                        gridRow: `${row} / ${row + 1}`,
-                        gridColumn: `${range.start + 1} / ${range.end + 2}`,
-                        '--cal-range-lane': range.lane,
-                        '--cal-range-timed-before': layout.lanes[range.lane].timedBefore,
-                      } as CSSProperties
-                      return (
-                        <span
-                          key={range.id}
-                          className={`cal-range${starts}${ends}`}
-                          id={range.id}
-                          aria-hidden="true"
-                          data-range-plan={plan.id}
-                          data-range-start={range.firstDay}
-                          data-range-end={range.lastDay}
-                          style={rangeStyle}
-                        >
-                          <CalendarChip plan={plan} time={range.time} />
-                        </span>
-                      )
-                    })}
-                  </Fragment>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="cal-monthbar" id="cal-monthbar" ref={monthBarRef}>
-            <MonthNavigation month={viewMonth} onMove={stepFromCalendarFooter} footer />
-          </div>
+          <CalendarFooter viewMonth={viewMonth} onMoveMonth={onMoveMonth} />
 
           <div id="cal-detail" className="day-section mt-3">
             <div className="day-head">

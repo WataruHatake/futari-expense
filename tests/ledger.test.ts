@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { budgetPeriod, readBudgetPolicies } from '@/lib/budget'
 import { inputCategories, readCategories } from '@/lib/categories'
-import { filterExpenses, filtersForMonth } from '@/lib/expense-search'
+import { filterExpenses, filtersForMonth, filtersForRecentYear } from '@/lib/expense-search'
 import { buildAnalysisExport } from '@/lib/export'
 import { parseYen } from '@/lib/format'
 import { cashflow, entriesByDate, personalInput, personalLedger, signedYen } from '@/lib/ledger'
@@ -93,6 +93,16 @@ describe('ふたりと個人での収支と負担比', () => {
       expect(edited.find(c => c.id === 'custom_togo')).toBeUndefined()
       expect(inputCategories(categories, 'expense', personal, 'custom_hidden').some(c => c.id === 'custom_hidden')).toBe(true)
     }
+  })
+
+  it('直近1年の検索では当日を含め、前年の同日と未来を除外する。うるう日でも3月1日を含める', () => {
+    const withinYear = (today: string, dates: string[]) => filterExpenses(
+      dates.map(date => ({ ...entry, date })), readCategories(), filtersForRecentYear(today),
+    ).map(item => item.date)
+    expect(withinYear('2026-12-06', ['2025-12-06', '2025-12-07', '2026-12-06', '2026-12-07']))
+      .toEqual(['2025-12-07', '2026-12-06'])
+    expect(withinYear('2024-02-29', ['2023-02-28', '2023-03-01', '2024-02-29', '2024-03-01']))
+      .toEqual(['2023-03-01', '2024-02-29'])
   })
 
   it('複数語・半角カナ・全角金額・カテゴリ・人・月で検索する', () => {

@@ -1,10 +1,11 @@
 import { monthLabel } from '@/lib/format'
 import { IconChevronLeft, IconChevronRight } from './Icons'
 
-export function MonthNavigation({ month, onMove, footer = false }: {
+export function MonthNavigation({ month, onMove, footer = false, onToday }: {
   month: string
   onMove: (step: number) => void
   footer?: boolean
+  onToday?: () => void
 }) {
   const prefix = footer ? 'cal-' : ''
   const Label = footer ? 'span' : 'h1'
@@ -15,7 +16,9 @@ export function MonthNavigation({ month, onMove, footer = false }: {
         <IconChevronLeft />
       </button>
       <Label className="monthlabel" id={prefix + 'month-label'} aria-live={footer ? 'off' : 'polite'}>
-        {monthLabel(month)}
+        {onToday ? (
+          <button type="button" className="return-today" aria-label="今月に戻る" onClick={onToday}>{monthLabel(month)}</button>
+        ) : monthLabel(month)}
       </Label>
       <button type="button" id={prefix + 'next-month'} aria-label="次の月" aria-controls={controls} onClick={() => onMove(1)}>
         <IconChevronRight />

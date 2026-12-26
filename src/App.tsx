@@ -13,6 +13,7 @@ import {
 } from '@/components/Icons'
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
+import { CalendarTools, defaultCalendarDisplay } from '@/components/LedgerCalendar'
 import { CashflowSummary, LedgerSwitch, PersonalSetup, PersonalSummary, usePersonalLedger } from '@/components/LedgerScope'
 import { PlanDialog } from '@/components/PlanDialog'
 import { PlansPanel } from '@/components/PlansPanel'
@@ -145,6 +146,7 @@ export function App({
   const [choosingMember, setChoosingMember] = useState(false)
   const [calendar, setCalendar] = useState(false)
   const [ledgerDay, setLedgerDay] = useState('')
+  const [calendarDisplay, setCalendarDisplay] = useState(defaultCalendarDisplay)
   const [expenseFilters, setExpenseFilters] = useState<ExpenseFilters | null>(null)
   const searchingExpenses = tab === 'expenses' && expenseFilters !== null
   const [planFilter, setPlanFilter] = useState<PlanFilterId>('all')
@@ -199,6 +201,8 @@ export function App({
   const privateData = privateState.data
   const member = privateData?.profile.member
   const ledgerReady = !personal || (!!privateData && (member === 'wataru' || member === 'yuna') && !choosingMember)
+  const showingCalendar = ledgerReady && tab === 'expenses' && calendar && !searchingExpenses
+  const fixedLedger = ledgerReady && (searchingExpenses || (showingCalendar && calendarDisplay.pinned && !calendarDisplay.expanded))
   const ledgerEntries = useMemo<LedgerItem[]>(() => {
     if (!personal) return expenses
     return privateData && member ? personalLedger(privateData.entries, expenses, member) : []
@@ -248,7 +252,7 @@ export function App({
 
   useLayoutEffect(() => {
     if (window.scrollY) window.scrollTo(0, 0)
-  }, [tab, searchingExpenses, scope, choosingMember])
+  }, [tab, searchingExpenses, scope, choosingMember, calendar, fixedLedger, calendarDisplay.expanded])
 
   // A toast from a previous scope must not obscure the next form's save destination.
   const dialogSession = dialog?.sessionId
@@ -315,6 +319,7 @@ export function App({
     setChoosingMember(false)
     setCalendar(false)
     setLedgerDay('')
+    setCalendarDisplay(defaultCalendarDisplay)
     setExpenseFilters(null)
     setPendingWriteCount(0)
     setSettingsStatus({ text: '', kind: '' })
@@ -658,7 +663,7 @@ export function App({
             // Edits stay in the result list. Show new entries even if the current filters exclude them.
             if (existingId && expenseFilters) return
             setExpenseFilters(null)
-            setLedgerDay(data.date)
+            setLedgerDay(day => day ? data.date : '')
             setViewMonth(monthKeyOf(data.date))
           },
         },
@@ -880,7 +885,7 @@ export function App({
       )}
 
       {screen === 'app' && (
-        <main id="screen-app" className="screen">
+        <main id="screen-app" className={fixedLedger ? 'screen fixed-ledger' : 'screen'}>
           {mode === 'demo' && (
             <div className="demo-banner" id="demo-banner">
               <span>デモ表示（保存されません）</span>
@@ -904,14 +909,19 @@ export function App({
             </div>
           )}
 
-          {ledgerTab && <LedgerSwitch scope={scope} onChange={changeScope} />}
+          {ledgerTab && (
+            <div className={showingCalendar ? 'calendar-bar' : undefined}>
+              <LedgerSwitch scope={scope} onChange={changeScope} />
+              {showingCalendar && <CalendarTools display={calendarDisplay} onChange={setCalendarDisplay} />}
+            </div>
+          )}
 
           {!ledgerReady && (
             <PersonalSetup data={privateData} failed={privateState.failed} retry={privateState.retry}
               onSave={saveMember} onCancel={member ? () => setChoosingMember(false) : undefined} />
           )}
 
-          {!searchingExpenses && ledgerReady && (
+          {!searchingExpenses && !(tab === 'expenses' && calendar) && ledgerReady && (
             <header className="monthbar page-header">
               <MonthNavigation month={viewMonth} onMove={moveMonth} />
               <SoftGlassButton id="this-month" pull={false} onClick={() => {
@@ -925,7 +935,6 @@ export function App({
 
           {tab === 'expenses' && ledgerReady && (
             <>
-              {!expenseFilters && calendar && <CashflowSummary entries={monthEntries} label="カレンダーの月間収支" />}
               {!expenseFilters && !calendar && (personal && member ? (
                 <PersonalSummary entries={monthEntries} member={member} onChange={() => setChoosingMember(true)} />
               ) : (
@@ -946,10 +955,26 @@ export function App({
                 expenses={ledgerEntries}
                 personal={personal}
                 calendar={calendar}
-                day={activeLedgerDay}
+                day={ledgerDay === activeLedgerDay ? ledgerDay : ''}
                 today={todayStr(effectiveNow)}
-                onSelectDay={setLedgerDay}
-                onChangeCalendar={setCalendar}
+                display={calendarDisplay}
+                fixed={fixedLedger}
+                onSelectDay={date => {
+                  setLedgerDay(date)
+                  if (date) setViewMonth(monthKeyOf(date))
+                }}
+                onMoveMonth={step => {
+                  setLedgerDay('')
+                  moveMonth(step)
+                }}
+                onToday={() => {
+                  setViewMonth(currentMonthKey(nowFn()))
+                  setLedgerDay('')
+                }}
+                onChangeCalendar={show => {
+                  setCalendar(show)
+                  setLedgerDay('')
+                }}
                 filters={expenseFilters}
                 onChangeFilters={setExpenseFilters}
                 onSelectExpense={openExpenseDialog}

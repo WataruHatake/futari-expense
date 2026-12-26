@@ -1,75 +1,113 @@
-import { useRef, useState } from 'react'
-import { WEEKDAYS } from '@/lib/constants'
-import { dateLabel, monthLabel, yen } from '@/lib/format'
-import { JP_HOLIDAYS } from '@/lib/holidays-jp'
+import { monthLabel, yen } from '@/lib/format'
 import { cashflow, entriesByDate, signedYen, type LedgerItem } from '@/lib/ledger'
-import { buildCalendarCells } from '@/lib/plans'
+import { IconReceipt, IconSearch } from './Icons'
 import { CashflowSummary } from './LedgerScope'
+import { MonthCalendar } from './MonthCalendar'
+import { MonthNavigation } from './MonthNavigation'
+
+export interface CalendarDisplay {
+  net: boolean
+  expanded: boolean
+  pinned: boolean
+}
+
+export const defaultCalendarDisplay: CalendarDisplay = { net: false, expanded: false, pinned: true }
+
+export function CalendarTools({ display, onChange }: {
+  display: CalendarDisplay
+  onChange: (display: CalendarDisplay) => void
+}) {
+  const { net, expanded, pinned } = display
+  const fixed = pinned && !expanded
+  return (
+    <div className="calendar-tools" role="group" aria-label="カレンダーの表示設定">
+      <div className="calendar-key">
+        <button type="button" aria-pressed={net} onClick={() => onChange({ ...display, net: !net })}>日別収支</button>
+      </div>
+      <button type="button" className="calendar-pin" aria-pressed={fixed} aria-label="カレンダーと月合計を固定"
+        title={fixed ? '固定を解除' : 'カレンダーと月合計を固定'}
+        onClick={() => onChange({ ...display, expanded: false, pinned: !fixed })}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 3h6m-5 0-1 7-3 3v2h12v-2l-3-3-1-7Z" fill={fixed ? 'currentColor' : 'none'} />
+          <path d="M12 15v6" />
+        </svg>
+      </button>
+      <button type="button" className="calendar-zoom" aria-controls="cal-grid"
+        aria-label={expanded ? 'カレンダーを縮小' : 'カレンダーを拡大'} title={expanded ? '縮小' : '拡大'}
+        onClick={() => onChange({ ...display, expanded: !expanded })}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d={expanded ? 'M9 3v6H3m18 6h-6v6M4 4l5 5m6 6 5 5' : 'M3 9V3h6m6 18h6v-6M3 3l6 6m6 6 6 6'} />
+        </svg>
+      </button>
+    </div>
+  )
+}
 
 interface Props {
   month: string
   selected: string
   today: string
   entries: readonly LedgerItem[]
+  display: CalendarDisplay
   onSelect: (day: string) => void
+  onMoveMonth: (step: number) => void
+  onToday: () => void
+  onList: () => void
+  onSearch: () => void
 }
 
-// Full values are always available in the day detail and in the accessible label.
-function compactAmount(value: number) {
-  if (value < 10000) return String(value)
-  if (value >= 1_000_000_000_000) return Math.round(value / 1_000_000_000_000) + '兆'
-  if (value >= 100_000_000) return Math.round(value / 100_000_000) + '億'
-  return (Math.round(value / 1000) / 10).toLocaleString('ja-JP', { useGrouping: false }) + '万'
-}
-
-export function LedgerCalendar({ month, selected, today, entries, onSelect }: Props) {
-  const days = entriesByDate(entries)
-  const current = days.get(selected) ?? []
-  const [net, setNet] = useState(false)
-  const details = useRef<HTMLDivElement>(null)
+// Keep every digit. Allow for separators and the sign when the grid has little room.
+function DayAmount({ value, net = false }: { value: number; net?: boolean }) {
+  const amount = Math.abs(value).toLocaleString('ja-JP')
+  const sign = net ? (value > 0 ? '+' : value < 0 ? '−' : '') : ''
+  const length = amount.length + sign.length
+  const size = length >= 10 ? ' extra-long' : length >= 8 ? ' long' : length === 7 ? ' wide' : ''
   return (
-    <section aria-label={monthLabel(month) + 'の収支カレンダー'} className="ledger-calendar">
-      <div className="money-grid">
-        {WEEKDAYS.map(day => <span key={day} className="money-weekday">{day}</span>)}
-        {buildCalendarCells(month).map(cell => {
-          const { date, day, out } = cell
-          if (out) return <span key={date} className="money-outside" aria-hidden="true" />
-          const items = days.get(date) ?? []
-          const { spending, balance, income } = cashflow(items)
-          const holiday = JP_HOLIDAYS[date]
-          const summary = items.length ? ' 収入 ' + yen(income) + ' 支出 ' + yen(spending) + ' 収支 ' + signedYen(balance) : ' 記録なし'
-          return (
-            <button type="button" key={date} data-ledger-day={date} aria-pressed={date === selected}
-              aria-current={date === today ? 'date' : undefined} className={holiday ? 'holiday' : undefined}
-              aria-label={dateLabel(date) + (holiday ?? '') + summary}
-              onClick={() => {
-                onSelect(date)
-                requestAnimationFrame(() => details.current?.scrollIntoView({ block: 'nearest' }))
-              }}>
-              <span className="money-day">{day}</span>
-              {net ? (
-                <span className={balance > 0 ? 'day-earned' : 'day-spent'}>
-                  {items.length > 0 && (balance < 0 ? '−' : balance > 0 ? '+' : '') + compactAmount(Math.abs(balance))}
-                </span>
-              ) : (
-                <>
-                  <span className="day-spent">{spending > 0 && compactAmount(spending)}</span>
-                  <span className="day-earned">{income > 0 && '+' + compactAmount(income)}</span>
-                </>
-              )}
-            </button>
-          )
-        })}
-      </div>
-      <div className="calendar-key" role="group" aria-label="日ごとの表示">
-        <button type="button" aria-pressed={!net} onClick={() => setNet(false)}>支出と収入</button>
-        <button type="button" aria-pressed={net} onClick={() => setNet(true)}>日別収支</button>
-        <span>単位は円</span>
-      </div>
-      <div className="selected-summary" ref={details} aria-live="polite">
-        <h3>{dateLabel(selected)} {JP_HOLIDAYS[selected]}</h3>
-        <CashflowSummary entries={current} label="選択日の収支" />
-      </div>
+    <span className={'day-amount' + size + (value > 0 ? ' day-earned' : value < 0 ? ' day-spent' : '')}>
+      {sign}{amount}<span className="day-currency">円</span>
+    </span>
+  )
+}
+
+export function LedgerCalendar({
+  month, selected, today, entries, display, onSelect, onMoveMonth, onToday, onList, onSearch,
+}: Props) {
+  const days = entriesByDate(entries)
+  const { net, expanded } = display
+  return (
+    <section aria-label={monthLabel(month) + 'の収支カレンダー'}
+      className={'ledger-calendar' + (expanded ? ' expanded' : '')}>
+      <header className="ledger-monthbar">
+        <div className="ledger-view">
+          <button type="button" onClick={onList}><IconReceipt />一覧</button>
+        </div>
+        <MonthNavigation month={month} onMove={onMoveMonth} onToday={onToday} />
+        <button type="button" className="round-action" aria-label="収支を検索" onClick={onSearch}><IconSearch /></button>
+      </header>
+      <MonthCalendar variant="ledger" viewMonth={month} today={today} selected={selected}
+        onSelectDay={date => onSelect(date === selected ? '' : date)} onMoveMonth={onMoveMonth} renderWeek={week => ({
+          days: week.map(({ date, out }) => {
+            if (out) return { summary: 'この月に移動' }
+            const items = days.get(date)
+            if (!items) return {
+              summary: '記録なし',
+              content: date < today && entries.length > 0 ? <span className="zero-day">0円</span> : null,
+            }
+            const { spending, income, balance } = cashflow(items)
+            return {
+              summary: '収入 ' + yen(income) + ' 支出 ' + yen(spending) + ' 収支 ' + signedYen(balance),
+              content: <span className="day-amounts">
+                {net ? <DayAmount value={balance} net /> : (
+                  <>
+                    {income > 0 && <DayAmount value={income} />}
+                    {spending > 0 && <DayAmount value={-spending} />}
+                  </>
+                )}
+              </span>,
+            }
+          }),
+        })} />
+      <CashflowSummary entries={entries} label="カレンダーの月間収支" statement />
     </section>
   )
 }

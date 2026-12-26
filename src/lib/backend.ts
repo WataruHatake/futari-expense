@@ -63,7 +63,10 @@ export function sampleData(now: Date = new Date()): RawAppData {
   const ts = () => now.getTime() - seq++ * 60000
   return {
     expenses: [
-      { id: uid(), date: d(0, 2), category: 'food', amount: 6840, payer: 'wataru', memo: 'スーパー買い出し', ts: ts() },
+      { id: uid(), date: d(0, 2), category: 'groceries', amount: 1780, payer: 'wataru', memo: 'スーパー', ts: ts() },
+      { id: uid(), date: d(0, 9), category: 'dining', amount: 2840, payer: 'wataru', memo: 'ランチ', ts: ts() },
+      { id: uid(), date: d(0, 16), category: 'car', amount: 900, payer: 'wataru', memo: '駐車場', ts: ts() },
+      { id: uid(), date: d(0, 16), category: 'cafe', amount: 1320, payer: 'wataru', memo: '駅前の喫茶店', ts: ts() },
       { id: uid(), date: d(0, 3), category: 'cafe', amount: 1240, payer: 'yuna', memo: 'カフェ', ts: ts() },
       {
         id: uid(),
@@ -114,8 +117,9 @@ export function createDemoBackend(now: Date = new Date()): AppBackend {
     personal: createDemoPersonalBackend([
       { id: uid(), kind: 'income', date: day(25), amount: 245000, category: 'salary', title: '給与', memo: '' },
       { id: uid(), kind: 'expense', date: day(25), amount: 580, category: 'starbucks', title: '抹茶ラテ', memo: '' },
-      { id: uid(), kind: 'expense', date: day(18), amount: 3600, category: 'gym', title: 'ジム月会費', memo: '' },
-      { id: uid(), kind: 'expense', date: day(12), amount: 2180, category: 'groceries', title: '週末の買い出し', memo: '' },
+      { id: uid(), kind: 'expense', date: day(18), amount: 3600, category: 'gym', title: '月会費', memo: '' },
+      { id: uid(), kind: 'expense', date: day(21), amount: 900, category: 'game', title: '追加コンテンツ', memo: '' },
+      { id: uid(), kind: 'expense', date: day(12), amount: 1280, category: 'groceries', title: '週末の買い出し', memo: '' },
     ]),
     start(onData) {
       handler = onData
