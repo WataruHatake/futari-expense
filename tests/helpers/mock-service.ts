@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react'
 
 import type { FirebaseService } from '@/lib/firebase-service'
+import { createDemoPersonalBackend } from '@/lib/personal-backend'
 import type {
   AppBackend,
   AppUser,
@@ -99,6 +100,7 @@ export function createMockFirebaseService(options: {
 
   const writes: { name: 'expenses' | 'plans' | 'settings'; op: string; id?: string; payload?: unknown }[] = []
   const authListeners = new Set<(u: AppUser | null) => void>()
+  const personalStores = new Map<string, ReturnType<typeof createDemoPersonalBackend>>()
 
   type SourceName = 'expenses' | 'plans' | 'settings'
   interface ActiveSubscription {
@@ -200,7 +202,10 @@ export function createMockFirebaseService(options: {
       for (const cb of [...authListeners]) cb(null)
     },
     createBackend({ requireServerRead, onServerReadConfirmed }): AppBackend {
+      const uid = currentUser!.uid
+      if (!personalStores.has(uid)) personalStores.set(uid, createDemoPersonalBackend())
       return {
+        personal: personalStores.get(uid)!,
         start(onData, onError) {
           const sub: ActiveSubscription = {
             requireServerRead,
@@ -288,6 +293,7 @@ export function createMockFirebaseService(options: {
 
   return {
     service,
+    personalStores,
     records,
     writes,
     get rejectInitialReads() {

@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore'
 
 import { fmtDate, uid } from './format'
+import { createDemoPersonalBackend, createPersonalBackend } from './personal-backend'
 import type {
   AppBackend,
   BudgetPolicyInput,
@@ -75,7 +76,7 @@ export function sampleData(now: Date = new Date()): RawAppData {
         splitPctWataru: 60,
         ts: ts(),
       },
-      { id: uid(), date: d(0, 5), category: 'play', amount: 5600, payer: 'wataru', memo: '映画', ts: ts() },
+      { id: uid(), date: d(0, 5), category: 'play', amount: 5600, payer: 'wataru', memo: '映画', excludeFromRatio: true, ts: ts() },
       {
         id: uid(),
         date: d(-1, 9),
@@ -104,11 +105,18 @@ export function sampleData(now: Date = new Date()): RawAppData {
 
 export function createDemoBackend(now: Date = new Date()): AppBackend {
   const data = sampleData(now)
+  const day = (date: number) => fmtDate(new Date(now.getFullYear(), now.getMonth(), date))
   let handler: ((d: RawAppData) => void) | null = null
   const emit = () => {
     if (handler) handler(JSON.parse(JSON.stringify(data)) as RawAppData)
   }
   return {
+    personal: createDemoPersonalBackend([
+      { id: uid(), kind: 'income', date: day(25), amount: 245000, category: 'salary', title: '給与', memo: '' },
+      { id: uid(), kind: 'expense', date: day(25), amount: 580, category: 'starbucks', title: '抹茶ラテ', memo: '' },
+      { id: uid(), kind: 'expense', date: day(18), amount: 3600, category: 'gym', title: 'ジム月会費', memo: '' },
+      { id: uid(), kind: 'expense', date: day(12), amount: 2180, category: 'groceries', title: '週末の買い出し', memo: '' },
+    ]),
     start(onData) {
       handler = onData
       emit()
@@ -164,6 +172,8 @@ export function createDemoBackend(now: Date = new Date()): AppBackend {
 export function createFirebaseBackend(
   db: Firestore,
   options: { requireServerRead: () => boolean; onServerReadConfirmed: () => void },
+  ownerUid: string,
+  currentUid: () => string | undefined,
 ): AppBackend {
   const expCol = collection(db, 'expenses')
   const planCol = collection(db, 'plans')
@@ -174,6 +184,7 @@ export function createFirebaseBackend(
   }
 
   return {
+    personal: createPersonalBackend(db, ownerUid, currentUid),
     start(onData, onError) {
       let active = true
       let failed = false

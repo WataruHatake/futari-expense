@@ -29,6 +29,7 @@ export interface BudgetDraft {
 interface SettingsPanelProps extends CategoryProps {
   viewMonth: string
   mode: 'demo' | 'firebase' | null
+  demoOnly?: boolean
   user: AppUser | null
   expenses: readonly Expense[]
   budgetPolicies: readonly BudgetPolicy[]
@@ -54,7 +55,7 @@ interface SettingsPanelProps extends CategoryProps {
 }
 
 const START_TAB_OPTIONS = [
-  { value: 'expenses', label: '支出' },
+  { value: 'expenses', label: '収支' },
   { value: 'plans', label: '予定' },
   { value: 'analysis', label: '分析' },
   { value: 'settings', label: '設定' },
@@ -87,6 +88,7 @@ export function SettingsPanel({
   onReloadPage,
   onExportJson,
   onLogout,
+  demoOnly,
 }: SettingsPanelProps) {
   const effectiveNow = now ?? new Date()
   const cur = currentMonthKey(effectiveNow)
@@ -221,7 +223,7 @@ export function SettingsPanel({
       </div>
 
       <details className="card category-settings">
-        <summary>支出カテゴリ <span>追加・編集</span></summary>
+        <summary>ふたりのカテゴリ <span>追加・編集</span></summary>
         <CategoryManager categories={categories} onSaveCategory={onSaveCategory} />
       </details>
 
@@ -318,7 +320,7 @@ export function SettingsPanel({
 
       <div className="card">
         <h2 className="app-h2">分析用データ</h2>
-        <p className="sub">この端末に読み込み済みの支出・予定と仮予算・月別の予算設定を、全期間まとめてJSONで保存できます。</p>
+        <p className="sub">ふたりの収支・予定・予算設定を全期間まとめて保存します。個人の記録は含みません。</p>
         <button
           type="button"
           id="export-json"
@@ -348,10 +350,10 @@ export function SettingsPanel({
           </span>
         </div>
         <p className="sub mt-2.5">
-          データはFirebase（Firestore）に保存され、ログインしている二人の端末でリアルタイムに同期されます。
+          ふたりの家計簿と予定は共有されます。個人の記録と個人用カテゴリは、本人のアカウントだけで同期します。
         </p>
         <button type="button" id="btn-logout" className="dialog-action dialog-action-quiet w-full" onClick={onLogout}>
-          {mode === 'demo' ? 'デモを終了して設定画面に戻る' : 'ログアウト'}
+          {demoOnly ? 'デモを最初に戻す' : mode === 'demo' ? 'デモを終了' : 'ログアウト'}
         </button>
       </div>
     </section>

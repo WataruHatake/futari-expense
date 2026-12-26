@@ -82,8 +82,8 @@ export function createRealFirebaseService(): FirebaseService {
       if (auth) await signOut(auth)
     },
     createBackend(options) {
-      if (!db) throw new Error('Firestore is not initialized')
-      return createFirebaseBackend(db, options)
+      if (!db || !auth?.currentUser) throw new Error('ログインが必要です。')
+      return createFirebaseBackend(db, options, auth.currentUser.uid, () => auth?.currentUser?.uid)
     },
   }
 }

@@ -59,6 +59,13 @@ export function parseWholeNumber(text: unknown, minimum: number, maximum?: numbe
   return value
 }
 
+// Accept pasted Japanese prices, but never discard a sign, decimal or malformed grouping.
+export function parseYen(text: string, minimum: number): number | null {
+  const normalized = text.trim().replace(/[０-９，]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+  const match = /^[¥￥]?([0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)円?$/.exec(normalized)
+  return match ? parseWholeNumber(match[1].replaceAll(',', ''), minimum) : null
+}
+
 export function uid(): string {
   return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 }

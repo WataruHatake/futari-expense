@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:demo": "node scripts/build-demo.mjs",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:privacy": "vite-node scripts/test-ledger-privacy.ts",
     "test:watch": "vitest"
   },
   "dependencies": {
