@@ -317,6 +317,25 @@
   --cat-gift: #e4b09d; --cat-other: #c6bac1;
 }
 
+/* Fade the whole surface, including white cards and fixed controls. Never block taps. */
+@keyframes reveal-light {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+:root.soften-light::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  background: #0c0e10;
+  opacity: 0;
+  animation: reveal-light 700ms ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root.soften-light::after { animation-duration: 350ms; }
+}
+
 /* Japanese text and numeric columns */
 @layer base {
   html {

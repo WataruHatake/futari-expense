@@ -42,6 +42,8 @@ import {
   applyDocumentTheme,
   DEFAULT_PREFERENCES,
   readDisplayPreferences,
+  readLaunchTheme,
+  rememberLaunchTheme,
   resolveColorScheme,
   writeDisplayPreferences,
 } from '@/lib/preferences'
@@ -154,7 +156,10 @@ export function App({
   const [planView, setPlanView] = useState<PlanViewMode>('calendar')
   const [calDayState, setCalDayState] = useState<string | null>(null)
 
-  const [preferences, setPreferences] = useState<DisplayPreferences>(DEFAULT_PREFERENCES)
+  const [preferences, setPreferences] = useState<DisplayPreferences>(() => ({
+    ...DEFAULT_PREFERENCES,
+    theme: readLaunchTheme(storageRef.current),
+  }))
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [prefStatus, setPrefStatus] = useState('')
   const [systemDark, setSystemDark] = useState(getSystemDark)
@@ -291,11 +296,11 @@ export function App({
   const loadPrefsForUser = useCallback((uid: string | null) => {
     prefUidRef.current = uid
     const loaded = readDisplayPreferences(uid, storageRef.current)
+    rememberLaunchTheme(loaded.theme, storageRef.current)
     prefsRef.current = loaded
     setPreferences(loaded)
     setPaletteOpen(false)
     setPrefStatus('')
-    applyDocumentTheme(loaded, getSystemDark())
   }, [])
 
   const teardownListeners = useCallback(() => {

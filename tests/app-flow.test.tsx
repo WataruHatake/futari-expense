@@ -1,6 +1,7 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { makeMemoryStorage } from './helpers/mock-service'
+import App from '@/App'
+import { createMockFirebaseService, installMatchMedia, makeMemoryStorage } from './helpers/mock-service'
 import { flush, startTestApp } from './helpers/start-app'
 
 describe('支出・予定のCRUDと書き込み制御', () => {
@@ -325,6 +326,60 @@ describe('予定カレンダー・複数日帯・祝日・横フリック', () =
 })
 
 describe('テーマ・12パレット・再読み込み・エクスポート・認証セキュリティ', () => {
+  it('端末がダークで保存済みの設定がライトなら、初回の認証後も次回の起動時も段階的に明るくする', async () => {
+    installMatchMedia(true)
+    const storage = makeMemoryStorage()
+    storage.setItem('futari-expense.display.v1.alpha', JSON.stringify({ theme: 'light', palette: 'blue-horizon' }))
+    const root = document.documentElement
+    const launch = () => {
+      // index.html paints the dark system background before the JS bundle runs.
+      root.dataset.colorScheme = 'dark'
+      root.classList.remove('soften-light')
+      return render(<App service={createMockFirebaseService().service} storage={storage} disableToaster />)
+    }
+    const first = launch()
+    expect(root.dataset.colorScheme).toBe('dark')
+    await flush()
+    expect(root.dataset.theme).toBe('blue-horizon-light')
+    expect(root).toHaveClass('soften-light')
+    expect(storage.getItem('futari-expense.launch-theme.v1')).toBe('light')
+    first.unmount()
+
+    launch()
+    expect(document.getElementById('screen-loading')).toBeInTheDocument()
+    expect(root.dataset.colorScheme).toBe('light')
+    expect(root).toHaveClass('soften-light')
+    await flush()
+    expect(root.dataset.theme).toBe('blue-horizon-light')
+  })
+
+  it('ダーク指定は端末がライトでも読み込み中から維持し、ログアウト時は端末の設定に戻す', async () => {
+    installMatchMedia(false)
+    const storage = makeMemoryStorage()
+    storage.setItem('futari-expense.launch-theme.v1', 'dark')
+    storage.setItem('futari-expense.display.v1.alpha', JSON.stringify({ theme: 'dark' }))
+    const mock = createMockFirebaseService()
+    const root = document.documentElement
+    render(<App service={mock.service} storage={storage} disableToaster />)
+    expect(document.getElementById('screen-loading')).toBeInTheDocument()
+    expect(root.dataset.colorScheme).toBe('dark')
+    await flush()
+    expect(root.dataset.colorScheme).toBe('dark')
+    expect(root).not.toHaveClass('soften-light')
+    mock.switchUser(null)
+    await flush()
+    expect(root.dataset.colorScheme).toBe('light')
+    expect(storage.getItem('futari-expense.launch-theme.v1')).toBe('auto')
+  })
+
+  it('保存領域が使えない場合も端末の配色で開ける', async () => {
+    const blocked = () => { throw new Error('blocked') }
+    const app = await startTestApp({ storage: { getItem: blocked, setItem: blocked }, darkMode: true })
+    expect(app.byId('screen-app')).toBeInTheDocument()
+    expect(document.documentElement.dataset.colorScheme).toBe('dark')
+    expect(document.documentElement).not.toHaveClass('soften-light')
+  })
+
   it('12種のカラーパレットと表示モードをアカウントごとに保存・復元する', async () => {
     const storage = makeMemoryStorage()
     const app = await startTestApp({ storage })
