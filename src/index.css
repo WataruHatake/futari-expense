@@ -707,8 +707,6 @@
   .cal-monthbar .monthlabel { font-size: min(1rem, 5vw); }
 
   /* ---------- analysis ---------- */
-  .donut-flex { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
-  .donut-box { flex: none; margin: 0 auto; }
   .legend { flex: 1; min-width: min(100%, 240px); }
   .legend-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
   .legend-row:last-child { border-bottom: none; }
@@ -721,13 +719,6 @@
   .trend-track > span { display: block; height: 100%; background: var(--green-pale); border-radius: inherit; }
   .trend-row:last-child .trend-track > span { background: var(--green); }
   .trend-track i { position: absolute; top: -3px; bottom: -3px; border-left: 2px dashed var(--ink-2); }
-  .donut-box { position: relative; }
-  .donut-box .donut-total {
-    position: absolute; inset: 0; margin: auto; width: 70%; display: grid;
-    align-content: center; text-align: center; font-size: 0.8125rem; color: var(--ink-2);
-  }
-  .donut-total b { font-size: 1.0625rem; color: var(--ink); }
-  .donut-total.long b { font-size: 0.8125rem; }
   .burden-head span { display: inline-flex; align-items: center; gap: 7px; }
   .burden-row { margin-bottom: 14px; }
   .burden-row:last-child { margin-bottom: 0; }

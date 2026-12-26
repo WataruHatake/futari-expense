@@ -1,45 +1,46 @@
+import { useLayoutEffect, useRef } from 'react'
+
+import { categoryTotals, savingsForYear } from '@/lib/analysis'
 import { policyForMonth } from '@/lib/budget'
-import { catById, whoById } from '@/lib/constants'
+import { whoById } from '@/lib/constants'
+import { filterExpenses, filtersForMonth, filtersForPeriod, type ExpenseFilters } from '@/lib/expense-search'
 import { monthKeyOf, yen } from '@/lib/format'
+import { inputCategories } from '@/lib/categories'
 import { isExpense, nextContributionText, totalBurden } from '@/lib/money'
-import type { ExpenseCategory } from '@/lib/types'
+import type { Expense, ExpenseCategory } from '@/lib/types'
 
 import { CashflowSummary } from './LedgerScope'
 import { CategoryIcon, IconChevronRight } from './Icons'
+import { GlassTabs } from './liquid-glass/glass-tabs'
+import { MonthNavigation } from './MonthNavigation'
+import { SavingsChart, SavingsList } from './SavingsChart'
 import { TrendChart, type TrendChartProps } from './TrendChart'
 
+const views = [
+  { value: 'expense', label: '支出' },
+  { value: 'income', label: '収入' },
+  { value: 'savings', label: '貯金額' },
+  { value: 'annualExpense', label: '年間支出' },
+  { value: 'annualIncome', label: '年間収入' },
+] as const
+
+export type AnalysisView = typeof views[number]['value']
+
 interface AnalysisPanelProps extends TrendChartProps {
+  view: AnalysisView
+  currentMonth: string
   personal: boolean
   categories: readonly ExpenseCategory[]
-  onSelectCategory: (id: string) => void
+  onView: (view: AnalysisView) => void
+  onMoveMonth: (step: number) => void
+  onToday: () => void
+  onOpenEntries: (filters: ExpenseFilters) => void
 }
 
-export function AnalysisPanel({ personal, categories, onSelectCategory, ...trend }: AnalysisPanelProps) {
-  const { expenses, viewMonth, budgetPolicies } = trend
-  const monthly = expenses.filter((e) => monthKeyOf(e.date) === viewMonth)
-  const list = monthly.filter(isExpense)
-  const total = list.reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
-
-  // Category breakdown
-  const byCat: Record<string, number> = {}
-  for (const e of list) {
-    const id = catById(e.category, categories).id
-    byCat[id] = (byCat[id] || 0) + (Number(e.amount) || 0)
-  }
-  const parts = categories.filter((c) => byCat[c.id] > 0)
-    .map((c) => ({ cat: c, value: byCat[c.id] }))
-    .sort((a, b) => b.value - a.value)
-
-  const R = 70
-  const C = 2 * Math.PI * R
-  let offset = 0
-  const donutSegs = parts.map((p) => {
-    const len = (p.value / total) * C
-    const seg = { ...p, len, offset }
-    offset += len
-    return seg
-  })
-
+function BurdenSummary({ list, total, budgetPolicies, viewMonth }: {
+  list: readonly Expense[]
+  total: number
+} & Pick<TrendChartProps, 'budgetPolicies' | 'viewMonth'>) {
   // Burden per person
   const burden = totalBurden(list)
   const included = burden.wataru + burden.yuna
@@ -48,88 +49,171 @@ export function AnalysisPanel({ personal, categories, onSelectCategory, ...trend
   const ratio = policyForMonth(budgetPolicies, viewMonth).ratio
 
   return (
-    <section id="panel-analysis" className="panel">
-      {(personal || monthly.some(e => !isExpense(e))) && <CashflowSummary entries={monthly} label="月間収支" />}
-      {!personal && <div className="card">
-        <h2 className="app-h2">ふたりの負担額</h2>
-        {excluded > 0 && <p className="sub" id="burden-excluded">
-          対象 {yen(included)} ／ おごり {yen(excluded)} を除外
-        </p>}
-        <div id="burden-area">
-          {(['wataru', 'yuna'] as const).map((id) => {
-            const person = whoById(id)
-            return (
-              <div key={id} className="burden-row">
-                <div className="burden-head">
-                  <span>
-                    {person.name}
-                    {included > 0 && <small>{id === 'wataru' ? wataruPercent : 100 - wataruPercent}%</small>}
-                  </span>
-                  <b>{yen(burden[id])}</b>
-                </div>
-                <div className="bar-track">
-                  <div className="bar-fill" style={{ background: person.color, width: `${(burden[id] / (included || 1)) * 100}%` }} />
-                </div>
+    <div className="card" id="burden-card">
+      <h2 className="app-h2">ふたりの負担額</h2>
+      {excluded > 0 && <p className="sub" id="burden-excluded">
+        対象 {yen(included)} ／ おごり {yen(excluded)} を除外
+      </p>}
+      <div id="burden-area">
+        {(['wataru', 'yuna'] as const).map((id) => {
+          const person = whoById(id)
+          return (
+            <div key={id} className="burden-row">
+              <div className="burden-head">
+                <span>
+                  {person.name}
+                  {included > 0 && <small>{id === 'wataru' ? wataruPercent : 100 - wataruPercent}%</small>}
+                </span>
+                <b>{yen(burden[id])}</b>
               </div>
-            )
-          })}
-          <div className="contribution-guide">
-            <b>
-              目標　わたる {ratio.wataru}：ゆな {ratio.yuna}
-            </b>
-            <br />
-            {!included && excluded ? 'この月は負担比の対象になる支出がありません。' : nextContributionText(burden, ratio)}
-          </div>
-        </div>
-      </div>}
-
-      <div className="card">
-        <h2 className="app-h2">カテゴリ別の支出</h2>
-        <div id="donut-area">
-          {!total ? (
-            <p className="sub">この月の支出がまだないため、グラフは表示されません。</p>
-          ) : (
-            <div className="donut-flex">
-              <div className="donut-box">
-                <svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="カテゴリ別支出の円グラフ">
-                  <circle cx="90" cy="90" r={R} fill="none" stroke="var(--green-wash)" strokeWidth="26" />
-                  {donutSegs.map((s) => (
-                    <circle
-                      key={s.cat.id}
-                      cx="90"
-                      cy="90"
-                      r={R}
-                      fill="none"
-                      stroke={s.cat.color}
-                      strokeWidth="26"
-                      strokeDasharray={`${Math.max(0, s.len - 2)} ${C - s.len + 2}`}
-                      strokeDashoffset={-s.offset}
-                      transform="rotate(-90 90 90)"
-                    />
-                  ))}
-                </svg>
-                <div className={total >= 1_000_000 ? 'donut-total long' : 'donut-total'}>
-                  合計 <b>{yen(total)}</b>
-                </div>
-              </div>
-              <div className="legend">
-                {parts.map((p) => (
-                  <button key={p.cat.id} type="button" className="legend-row" onClick={() => onSelectCategory(p.cat.id)}>
-                    <span className="legend-icon" style={{ color: p.cat.color }}><CategoryIcon id={p.cat.id} icon={p.cat.icon} /></span>
-                    <span>{p.cat.name}{p.cat.id.startsWith('shared:') && '（ふたり）'}</span>
-                    <span className="amt">{yen(p.value)}</span>
-                    <span className="pct">{Math.round((p.value / total) * 100)}%</span>
-                    <span className="sr-only">の支出履歴を表示</span>
-                    <IconChevronRight />
-                  </button>
-                ))}
+              <div className="bar-track">
+                <div className="bar-fill" style={{ background: person.color, width: `${(burden[id] / (included || 1)) * 100}%` }} />
               </div>
             </div>
-          )}
+          )
+        })}
+        <div className="contribution-guide">
+          <b>
+            目標　わたる {ratio.wataru}：ゆな {ratio.yuna}
+          </b>
+          <br />
+          {!included && excluded ? 'この月は負担比の対象になる支出がありません。' : nextContributionText(burden, ratio)}
         </div>
       </div>
+    </div>
+  )
+}
 
-      <TrendChart {...trend} />
+type Parts = ReturnType<typeof categoryTotals>
+
+function CategoryChart({ parts, total, label }: { parts: Parts; total: number; label: string }) {
+  const radius = 80
+  const circumference = 2 * Math.PI * radius
+  let offset = 0
+  const segments = parts.map(({ cat, value }) => {
+    const fraction = value / total
+    const start = offset
+    offset += fraction
+    const mid = 2 * Math.PI * (start + fraction / 2)
+    const x = 120 + radius * Math.sin(mid)
+    const y = 120 - radius * Math.cos(mid)
+    // Label only segments with room. The full names and values are always available below.
+    const width = Array.from(cat.name).length
+    const showName = width <= 5 && fraction >= Math.max(0.095, width * 0.037)
+    const gap = parts.length > 1 ? Math.min(1.5, fraction * circumference / 5) : 0
+    return { cat, x, y, showName, start: start * circumference, length: fraction * circumference - gap }
+  })
+  return (
+    <svg className="category-chart" viewBox="0 0 240 240" role="img" aria-label={'カテゴリ別' + label + 'の円グラフ'}>
+      {segments.map(({ cat, start, length }) => (
+        <circle key={cat.id} cx="120" cy="120" r={radius} fill="none" stroke={cat.color} strokeWidth="74"
+          strokeDasharray={length + ' ' + (circumference - length)} strokeDashoffset={-start} transform="rotate(-90 120 120)" />
+      ))}
+      {segments.map(({ cat, showName, x, y }) => showName && (
+        <text x={x} y={y} key={cat.id} textAnchor="middle" dominantBaseline="central">{cat.name}</text>
+      ))}
+    </svg>
+  )
+}
+
+function CategoryRow({ cat, value, total, label, onSelect }: {
+  cat: ExpenseCategory
+  value: number
+  total: number
+  label: string
+  onSelect: () => void
+}) {
+  return (
+    <button type="button" className="legend-row" onClick={onSelect}>
+      <span className="legend-icon" style={{ color: cat.color }}><CategoryIcon id={cat.id} icon={cat.icon} /></span>
+      <span>{cat.name}{cat.id.startsWith('shared:') && '（ふたり）'}</span>
+      <span className="amt">{yen(value)}</span>
+      <span className="pct">{value && value / total < 0.005 ? '<1' : Math.round(value * 100 / (total || 1))}%</span>
+      <span className="sr-only">の{label}明細を表示</span>
+      <IconChevronRight />
+    </button>
+  )
+}
+
+export function AnalysisPanel({
+  personal, categories, view, currentMonth, onView, onOpenEntries, onMoveMonth, onToday, ...trend
+}: AnalysisPanelProps) {
+  const { expenses, viewMonth, budgetPolicies } = trend
+  const year = viewMonth.slice(0, 4)
+  const savings = view === 'savings'
+  const annual = savings || view === 'annualExpense' || view === 'annualIncome'
+  const kind = view === 'income' || view === 'annualIncome' ? 'income' : 'expense'
+  const label = kind === 'income' ? '収入' : '支出'
+  const period = annual ? year : viewMonth
+  const filters = filtersForPeriod(period, kind)
+  const list = savings ? [] : filterExpenses(expenses, categories, filters)
+  const total = list.reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0)
+  const parts = categoryTotals(list, categories)
+  const used = new Set(parts.map(part => part.cat.id))
+  const unused = inputCategories(categories, kind, personal).filter(cat => !used.has(cat.id))
+  const rows = savings ? savingsForYear(expenses, year, currentMonth) : []
+  const monthly = annual ? [] : expenses.filter(e => monthKeyOf(e.date) === viewMonth)
+  const details = useRef<HTMLDivElement>(null)
+  const openMonth = (month: string) => onOpenEntries(filtersForMonth(month))
+  const openCategory = (category: string) => onOpenEntries({ ...filters, category })
+  const showSection = (selector: string) => {
+    details.current?.querySelector(selector)?.scrollIntoView({ block: 'start' })
+  }
+
+  useLayoutEffect(() => {
+    if (details.current) details.current.scrollTop = 0
+  }, [period, view])
+
+  return (
+    <section id="panel-analysis" className="panel">
+      <GlassTabs aria-label="グラフの種類" className="glass-tabs-full analysis-views"
+        highlightClassName="dock-selection" value={view} onValueChange={onView} options={views} />
+      <header className="analysis-period">
+        {view === 'expense' && <button className="text-action" type="button" onClick={() => showSection('.trend-card')}>推移</button>}
+        <MonthNavigation month={viewMonth} annual={annual} onMove={onMoveMonth} onToday={onToday} />
+        {view === 'expense' && !personal && (
+          <button className="text-action" type="button" onClick={() => showSection('#burden-card')}>負担比</button>
+        )}
+      </header>
+
+      {savings ? <SavingsChart rows={rows} onMonth={openMonth} /> : (
+        <div id="donut-area">
+          {total ? <CategoryChart parts={parts} total={total} label={label} /> :
+            <p className="chart-empty">この{annual ? '年' : '月'}の{label}はまだありません。</p>}
+          <button type="button" className="analysis-total" onClick={() => openCategory('')}>
+            <span>合計 <small>{list.length}件</small></span>
+            <span>{yen(total)}</span>
+            <span className="sr-only">{label}の明細を表示</span>
+            <IconChevronRight />
+          </button>
+        </div>
+      )}
+
+      <div className="analysis-scroll" ref={details} role="region" tabIndex={0}
+        aria-label={savings ? '月別の貯金額と前月比' : 'カテゴリ別の' + label}>
+        {savings ? <SavingsList rows={rows} onMonth={openMonth} /> : (
+          <>
+            <div className="legend">
+              {parts.map(({ cat, value }) => <CategoryRow key={cat.id} cat={cat} value={value} total={total} label={label}
+                onSelect={() => openCategory(cat.id)} />)}
+              {unused.length > 0 && (
+                <details key={view + period} className="unused-categories">
+                  <summary>0円のカテゴリ（{unused.length}）</summary>
+                  {unused.map(cat => <CategoryRow key={cat.id} cat={cat} value={0} total={total} label={label}
+                    onSelect={() => openCategory(cat.id)} />)}
+                </details>
+              )}
+            </div>
+            {!annual && (personal || monthly.some(e => !isExpense(e))) && (
+              <CashflowSummary entries={monthly} label="月間収支" />
+            )}
+            {view === 'expense' && !personal && (
+              <BurdenSummary list={list} total={total} budgetPolicies={budgetPolicies} viewMonth={viewMonth} />
+            )}
+            {view === 'expense' && <TrendChart {...trend} />}
+          </>
+        )}
+      </div>
     </section>
   )
 }

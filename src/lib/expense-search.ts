@@ -1,12 +1,15 @@
 import { catById, payerName } from './constants'
 import { monthKeyOf, parseYen } from './format'
-import type { Expense, ExpenseCategory, PayerId } from './types'
+import { isExpense } from './money'
+import type { EntryKind, Expense, ExpenseCategory, PayerId } from './types'
 
 export interface ExpenseFilters {
   query: string
   category: string
   payer: PayerId | ''
   month: string // Empty means no individual month selected
+  year?: string
+  kind?: EntryKind
   recentThrough?: string // Inclusive last day of a rolling year
 }
 
@@ -16,6 +19,12 @@ export function filtersForMonth(month: string, category = ''): ExpenseFilters {
 
 export function filtersForRecentYear(today: string): ExpenseFilters {
   return { ...filtersForMonth(''), recentThrough: today }
+}
+
+export function filtersForPeriod(period: string, kind?: EntryKind, category = ''): ExpenseFilters {
+  return period.length === 4
+    ? { ...filtersForMonth('', category), year: period, kind }
+    : { ...filtersForMonth(period, category), kind }
 }
 
 // Match kana regardless of the keyboard's width and hiragana/katakana mode.
@@ -36,7 +45,9 @@ export function filterExpenses(
     .map(text => ({ text, amount: parseYen(text, 1) }))
   return expenses.filter(expense => {
     if (through && after && (expense.date <= after || expense.date > through)) return false
+    if (filters.year && expense.date.slice(0, 4) !== filters.year) return false
     if (filters.month && monthKeyOf(expense.date) !== filters.month) return false
+    if (filters.kind && isExpense(expense) !== (filters.kind === 'expense')) return false
     if (filters.payer && expense.payer !== filters.payer) return false
     if (!terms.length && !filters.category) return true
     const category = catById(expense.category, categories)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { AnalysisPanel } from '@/components/AnalysisPanel'
+import { AnalysisPanel, type AnalysisView } from '@/components/AnalysisPanel'
 import { BudgetCard } from '@/components/BudgetCard'
 import { ExpenseDialog } from '@/components/ExpenseDialog'
 import { ExpensesPanel } from '@/components/ExpensesPanel'
@@ -24,7 +24,7 @@ import { LoadErrorScreen, LoadingScreen, LoginScreen, SetupScreen } from '@/comp
 import { createDemoBackend, errorMessage, normalizeExpenses, sortExpenses, sortPlans } from '@/lib/backend'
 import { policyForMonth, readBudgetPolicies } from '@/lib/budget'
 import { readCategories, type SaveCategory } from '@/lib/categories'
-import { filtersForMonth, type ExpenseFilters } from '@/lib/expense-search'
+import type { ExpenseFilters } from '@/lib/expense-search'
 import { buildAnalysisExport } from '@/lib/export'
 import { createRealFirebaseService, type FirebaseService } from '@/lib/firebase-service'
 import {
@@ -148,7 +148,8 @@ export function App({
   const [ledgerDay, setLedgerDay] = useState('')
   const [calendarDisplay, setCalendarDisplay] = useState(defaultCalendarDisplay)
   const [expenseFilters, setExpenseFilters] = useState<ExpenseFilters | null>(null)
-  const searchingExpenses = tab === 'expenses' && expenseFilters !== null
+  const [analysisView, setAnalysisView] = useState<AnalysisView>('expense')
+  const searchingExpenses = expenseFilters !== null
   const [planFilter, setPlanFilter] = useState<PlanFilterId>('all')
   const [planView, setPlanView] = useState<PlanViewMode>('calendar')
   const [calDayState, setCalDayState] = useState<string | null>(null)
@@ -202,7 +203,9 @@ export function App({
   const member = privateData?.profile.member
   const ledgerReady = !personal || (!!privateData && (member === 'wataru' || member === 'yuna') && !choosingMember)
   const showingCalendar = ledgerReady && tab === 'expenses' && calendar && !searchingExpenses
-  const fixedLedger = ledgerReady && (searchingExpenses || (showingCalendar && calendarDisplay.pinned && !calendarDisplay.expanded))
+  const showingAnalysis = ledgerReady && tab === 'analysis' && !searchingExpenses
+  const fixedLedger = showingAnalysis || (ledgerReady && searchingExpenses) ||
+    (showingCalendar && calendarDisplay.pinned && !calendarDisplay.expanded)
   const ledgerEntries = useMemo<LedgerItem[]>(() => {
     if (!personal) return expenses
     return privateData && member ? personalLedger(privateData.entries, expenses, member) : []
@@ -320,6 +323,7 @@ export function App({
     setCalendar(false)
     setLedgerDay('')
     setCalendarDisplay(defaultCalendarDisplay)
+    setAnalysisView('expense')
     setExpenseFilters(null)
     setPendingWriteCount(0)
     setSettingsStatus({ text: '', kind: '' })
@@ -921,7 +925,7 @@ export function App({
               onSave={saveMember} onCancel={member ? () => setChoosingMember(false) : undefined} />
           )}
 
-          {!searchingExpenses && !(tab === 'expenses' && calendar) && ledgerReady && (
+          {!searchingExpenses && !showingCalendar && !showingAnalysis && ledgerReady && (
             <header className="monthbar page-header">
               <MonthNavigation month={viewMonth} onMove={moveMonth} />
               <SoftGlassButton id="this-month" pull={false} onClick={() => {
@@ -933,7 +937,7 @@ export function App({
             </header>
           )}
 
-          {tab === 'expenses' && ledgerReady && (
+          {(tab === 'expenses' || searchingExpenses) && ledgerReady && (
             <>
               {!expenseFilters && !calendar && (personal && member ? (
                 <PersonalSummary entries={monthEntries} member={member} onChange={() => setChoosingMember(true)} />
@@ -976,6 +980,7 @@ export function App({
                   setLedgerDay('')
                 }}
                 filters={expenseFilters}
+                fromAnalysis={tab === 'analysis'}
                 onChangeFilters={setExpenseFilters}
                 onSelectExpense={openExpenseDialog}
               />
@@ -998,20 +1003,22 @@ export function App({
             />
           )}
 
-          {tab === 'analysis' && ledgerReady && (
+          {showingAnalysis && (
             <AnalysisPanel
               key={scope}
               viewMonth={viewMonth}
+              currentMonth={curMonth}
+              view={analysisView}
+              onView={setAnalysisView}
+              onMoveMonth={moveMonth}
+              onToday={() => setViewMonth(currentMonthKey(nowFn()))}
               personal={personal}
               categories={ledgerCategories}
               expenses={ledgerEntries}
               budgetPolicies={personal ? [] : budgetPolicies}
               preferences={preferences}
               onChangeTrend={updatePreferences}
-              onSelectCategory={category => {
-                setExpenseFilters(filtersForMonth(viewMonth, category))
-                setTab('expenses')
-              }}
+              onOpenEntries={setExpenseFilters}
             />
           )}
 
@@ -1059,7 +1066,7 @@ export function App({
                   size="lg"
                   value={tab}
                   onValueChange={next => {
-                    if (next !== 'expenses') setExpenseFilters(null)
+                    if (next !== tab) setExpenseFilters(null)
                     setTab(next)
                   }}
                   highlightClassName="dock-selection"

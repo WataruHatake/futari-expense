@@ -79,6 +79,7 @@ export function sampleData(now: Date = new Date()): RawAppData {
         splitPctWataru: 60,
         ts: ts(),
       },
+      { id: uid(), date: d(0, 10), category: 'refund', amount: 880, kind: 'income', payer: 'yuna', memo: 'チケットの返金', ts: ts() },
       { id: uid(), date: d(0, 5), category: 'play', amount: 5600, payer: 'wataru', memo: '映画', excludeFromRatio: true, ts: ts() },
       {
         id: uid(),
@@ -108,7 +109,7 @@ export function sampleData(now: Date = new Date()): RawAppData {
 
 export function createDemoBackend(now: Date = new Date()): AppBackend {
   const data = sampleData(now)
-  const day = (date: number) => fmtDate(new Date(now.getFullYear(), now.getMonth(), date))
+  const day = (date: number, monthsAgo = 0) => fmtDate(new Date(now.getFullYear(), now.getMonth() - monthsAgo, date))
   let handler: ((d: RawAppData) => void) | null = null
   const emit = () => {
     if (handler) handler(JSON.parse(JSON.stringify(data)) as RawAppData)
@@ -120,6 +121,14 @@ export function createDemoBackend(now: Date = new Date()): AppBackend {
       { id: uid(), kind: 'expense', date: day(18), amount: 3600, category: 'gym', title: '月会費', memo: '' },
       { id: uid(), kind: 'expense', date: day(21), amount: 900, category: 'game', title: '追加コンテンツ', memo: '' },
       { id: uid(), kind: 'expense', date: day(12), amount: 1280, category: 'groceries', title: '週末の買い出し', memo: '' },
+      // Include earlier months to try the savings and annual charts offline.
+      ...[54500, 32300, 46400, 61500, 42200, 51900, 56300].flatMap((amount, index) => [
+        { id: uid(), kind: 'income' as const, date: day(25, index + 1), amount: 201000, category: 'salary', title: '給与', memo: '' },
+        { id: uid(), kind: 'expense' as const, date: day(27, index + 1), amount: 79000, category: 'rent', title: '家賃', memo: '' },
+        { id: uid(), kind: 'expense' as const, date: day(11, index + 1), amount, category: 'groceries', title: '食費', memo: '' },
+      ]),
+      { id: uid(), kind: 'income', date: day(20, 5), amount: 285000, category: 'bonus', title: '賞与', memo: '' },
+      { id: uid(), kind: 'expense', date: day(23, 3), amount: 142000, category: 'travel', title: '旅行', memo: '' },
     ]),
     start(onData) {
       handler = onData

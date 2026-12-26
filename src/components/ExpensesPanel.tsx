@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 
 import { catById, payerName, PAYERS } from '@/lib/constants'
-import { filterExpenses, filtersForMonth, filtersForRecentYear, type ExpenseFilters } from '@/lib/expense-search'
+import { filterExpenses, filtersForMonth, filtersForPeriod, filtersForRecentYear, type ExpenseFilters } from '@/lib/expense-search'
 import { amountInYen, dateLabel, monthKeyOf, monthLabel, yen } from '@/lib/format'
 import { JP_HOLIDAYS } from '@/lib/holidays-jp'
 import { cashflow, entriesByDate, signedYen, type LedgerItem } from '@/lib/ledger'
@@ -26,6 +26,7 @@ interface ExpensesPanelProps {
   day: string
   today: string
   filters: ExpenseFilters | null
+  fromAnalysis: boolean
   onChangeFilters: (filters: ExpenseFilters | null) => void
   onSelectDay: (day: string) => void
   onChangeCalendar: (value: boolean) => void
@@ -81,8 +82,9 @@ function EntryRow({ entry, categories, personal, onSelectExpense, statement }: {
   )
 }
 
-function LedgerSearch({ expenses, viewMonth, today, categories, personal, filters, onChangeFilters }: ExpensesPanelProps & { filters: ExpenseFilters }) {
+function LedgerSearch({ expenses, viewMonth, today, categories, personal, filters, onChangeFilters, fromAnalysis }: ExpensesPanelProps & { filters: ExpenseFilters }) {
   const months = Array.from(new Set([viewMonth, filters.month, ...expenses.map(e => monthKeyOf(e.date))])).filter(Boolean).sort().reverse()
+  const years = Array.from(new Set(months.map(month => month.slice(0, 4))))
   const used = new Set([filters.category, ...expenses.map(e => catById(e.category, categories).id)])
   const patch = (change: Partial<ExpenseFilters>) => onChangeFilters({ ...filters, ...change })
   return (
@@ -96,17 +98,21 @@ function LedgerSearch({ expenses, viewMonth, today, categories, personal, filter
         </button>
         <label className="search-field">
           <IconSearch />
-          <input type="search" autoComplete="off" autoFocus={!filters.category} aria-label="収支を検索"
+          <input type="search" autoComplete="off" autoFocus={!fromAnalysis} aria-label="収支を検索"
             placeholder="金額・メモ・カテゴリ" value={filters.query}
             onChange={event => patch({ query: event.target.value })} />
         </label>
       </div>
       <div className="search-filters">
-        <select aria-label="対象期間" value={filters.recentThrough ? 'year' : filters.month}
-          onChange={e => patch(e.target.value === 'year' ? { month: '', recentThrough: today } : { month: e.target.value, recentThrough: undefined })}>
+        <select aria-label="対象期間" value={filters.recentThrough ? 'year' : filters.year ?? filters.month}
+          onChange={e => {
+            const period = e.target.value === 'year' ? filtersForRecentYear(today) : filtersForPeriod(e.target.value)
+            patch({ month: period.month, year: period.year, recentThrough: period.recentThrough })
+          }}>
           <option value="year">直近1年</option>
           <option value="">全期間</option>
-          {months.map(key => <option key={key} value={key}>{monthLabel(key)}</option>)}
+          <optgroup label="年別">{years.map(year => <option key={year} value={year}>{year}年</option>)}</optgroup>
+          <optgroup label="月別">{months.map(key => <option key={key} value={key}>{monthLabel(key)}</option>)}</optgroup>
         </select>
         <select aria-label="カテゴリで絞り込み" value={filters.category} onChange={e => patch({ category: e.target.value })}>
           <option value="">全カテゴリ</option>
@@ -145,6 +151,11 @@ export function ExpensesPanel(props: ExpensesPanelProps) {
           <LedgerSearch {...props} filters={filters} />
           <div className="history-heading">
             <h2 id="expense-summary" aria-live="polite">検索結果　{list.length}件</h2>
+            {filters.kind && <button className="text-action kind-filter" type="button"
+              onClick={() => onChangeFilters({ ...filters, kind: undefined })}>
+              {filters.kind === 'income' ? '収入' : '支出'}のみ<span aria-hidden="true">×</span>
+              <span className="sr-only">の絞り込みを解除</span>
+            </button>}
             <button type="button" className="text-action" onClick={() => onChangeFilters(filtersForMonth(''))}>条件をクリア</button>
           </div>
           <CashflowSummary entries={list} label="検索結果の収支" statement />
