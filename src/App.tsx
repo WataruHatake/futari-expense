@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { AnalysisPanel } from '@/components/AnalysisPanel'
+import { AnalysisPanel, type AnalysisView } from '@/components/AnalysisPanel'
 import { BudgetCard } from '@/components/BudgetCard'
 import { ExpenseDialog } from '@/components/ExpenseDialog'
 import { ExpensesPanel } from '@/components/ExpensesPanel'
@@ -13,6 +13,8 @@ import {
 } from '@/components/Icons'
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
+import { CalendarTools, defaultCalendarDisplay } from '@/components/LedgerCalendar'
+import { CashflowSummary, LedgerSwitch, PersonalSetup, PersonalSummary, usePersonalLedger } from '@/components/LedgerScope'
 import { PlanDialog } from '@/components/PlanDialog'
 import { PlansPanel } from '@/components/PlansPanel'
 import { SettingsPanel, type BudgetDraft } from '@/components/SettingsPanel'
@@ -22,6 +24,7 @@ import { LoadErrorScreen, LoadingScreen, LoginScreen, SetupScreen } from '@/comp
 import { createDemoBackend, errorMessage, normalizeExpenses, sortExpenses, sortPlans } from '@/lib/backend'
 import { policyForMonth, readBudgetPolicies } from '@/lib/budget'
 import { readCategories, type SaveCategory } from '@/lib/categories'
+import type { ExpenseFilters } from '@/lib/expense-search'
 import { buildAnalysisExport } from '@/lib/export'
 import { createRealFirebaseService, type FirebaseService } from '@/lib/firebase-service'
 import {
@@ -33,11 +36,14 @@ import {
   parseWholeNumber,
   todayStr,
 } from '@/lib/format'
+import { personalDisplayCategories, personalInput, personalLedger, type LedgerItem } from '@/lib/ledger'
 import { validRatio } from '@/lib/money'
 import {
   applyDocumentTheme,
   DEFAULT_PREFERENCES,
   readDisplayPreferences,
+  readLaunchTheme,
+  rememberLaunchTheme,
   resolveColorScheme,
   writeDisplayPreferences,
 } from '@/lib/preferences'
@@ -49,7 +55,9 @@ import type {
   DisplayPreferences,
   Expense,
   ExpenseWriteInput,
+  LedgerScope,
   PaletteId,
+  PersonId,
   Plan,
   PlanFilterId,
   PlanViewMode,
@@ -66,12 +74,13 @@ export interface AppProps {
   onConfirm?: (message: string) => boolean
   getLocationHref?: () => string
   disableToaster?: boolean
+  demoOnly?: boolean
 }
 
 type ScreenName = 'setup' | 'login' | 'loading' | 'load-error' | 'app'
 
 type ActiveDialog =
-  | { kind: 'expense'; sessionId: number; existing: Expense | null }
+  | { kind: 'expense'; sessionId: number; existing: Expense | null; scope: LedgerScope; presetDate?: string }
   | { kind: 'plan'; sessionId: number; existing: Plan | null; presetDate: string | null }
   | null
 
@@ -111,6 +120,7 @@ export function App({
   onConfirm,
   getLocationHref,
   disableToaster = false,
+  demoOnly = false,
 }: AppProps = {}) {
   const serviceRef = useRef<FirebaseService | null>(null)
   if (!serviceRef.current) {
@@ -134,11 +144,22 @@ export function App({
 
   const [viewMonth, setViewMonth] = useState(() => currentMonthKey(nowFn()))
   const [tab, setTab] = useState<AppTab>('expenses')
+  const [scope, setScope] = useState<LedgerScope>('shared')
+  const [choosingMember, setChoosingMember] = useState(false)
+  const [calendar, setCalendar] = useState(false)
+  const [ledgerDay, setLedgerDay] = useState('')
+  const [calendarDisplay, setCalendarDisplay] = useState(defaultCalendarDisplay)
+  const [expenseFilters, setExpenseFilters] = useState<ExpenseFilters | null>(null)
+  const [analysisView, setAnalysisView] = useState<AnalysisView>('expense')
+  const searchingExpenses = expenseFilters !== null
   const [planFilter, setPlanFilter] = useState<PlanFilterId>('all')
   const [planView, setPlanView] = useState<PlanViewMode>('calendar')
   const [calDayState, setCalDayState] = useState<string | null>(null)
 
-  const [preferences, setPreferences] = useState<DisplayPreferences>(DEFAULT_PREFERENCES)
+  const [preferences, setPreferences] = useState<DisplayPreferences>(() => ({
+    ...DEFAULT_PREFERENCES,
+    theme: readLaunchTheme(storageRef.current),
+  }))
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [prefStatus, setPrefStatus] = useState('')
   const [systemDark, setSystemDark] = useState(getSystemDark)
@@ -179,11 +200,50 @@ export function App({
   const budgetDraftRef = useRef(budgetDraft)
   budgetDraftRef.current = budgetDraft
 
+  const ledgerTab = tab === 'expenses' || tab === 'analysis'
+  const personal = ledgerTab && scope === 'personal'
+  const personalBackend = personal && screen === 'app' ? backendRef.current?.personal ?? null : null
+  const privateState = usePersonalLedger(personalBackend)
+  const privateData = privateState.data
+  const member = privateData?.profile.member
+  const ledgerReady = !personal || (!!privateData && (member === 'wataru' || member === 'yuna') && !choosingMember)
+  const showingCalendar = ledgerReady && tab === 'expenses' && calendar && !searchingExpenses
+  const showingAnalysis = ledgerReady && tab === 'analysis' && !searchingExpenses
+  const fixedLedger = showingAnalysis || (ledgerReady && searchingExpenses) ||
+    (showingCalendar && calendarDisplay.pinned && !calendarDisplay.expanded)
+  const ledgerEntries = useMemo<LedgerItem[]>(() => {
+    if (!personal) return expenses
+    return privateData && member ? personalLedger(privateData.entries, expenses, member) : []
+  }, [personal, privateData, member, expenses])
+  const monthEntries = useMemo(() => ledgerEntries.filter(e => monthKeyOf(e.date) === viewMonth), [ledgerEntries, viewMonth])
+  const privateCategories = useMemo(() => readCategories(privateData?.profile.expenseCategories), [privateData])
+  const ledgerCategories = personal ? personalDisplayCategories(privateCategories, categories) : categories
+
+  function changeScope(next: LedgerScope) {
+    if (next === scope) return
+    if (!disableToaster) toast.dismiss()
+    setScope(next)
+    setExpenseFilters(null)
+    setChoosingMember(false)
+  }
+
+  async function saveMember(id: PersonId) {
+    const owner = accountGenRef.current
+    if (!personalBackend) throw new Error('本人のアカウントを確認できません。')
+    setPendingWriteCount(count => count + 1)
+    try {
+      await personalBackend.saveMember(id)
+      if (owner === accountGenRef.current) setChoosingMember(false)
+    } finally {
+      if (owner === accountGenRef.current) setPendingWriteCount(count => Math.max(0, count - 1))
+    }
+  }
+
   const notifyToast = useCallback(
     (kind: 'success' | 'error', message: string) => {
       if (disableToaster) return
       try {
-        if (kind === 'success') toast.success(message)
+        if (kind === 'success') toast.success(message, { duration: 1650 })
         else toast.error(message)
       } catch {
         /* ignore in minimal test envs */
@@ -200,7 +260,13 @@ export function App({
 
   useLayoutEffect(() => {
     if (window.scrollY) window.scrollTo(0, 0)
-  }, [tab])
+  }, [tab, searchingExpenses, scope, choosingMember, calendar, fixedLedger, calendarDisplay.expanded])
+
+  // A toast from a previous scope must not obscure the next form's save destination.
+  const dialogSession = dialog?.sessionId
+  useLayoutEffect(() => {
+    if (!disableToaster && (dialogSession || screen !== 'app')) toast.dismiss()
+  }, [disableToaster, dialogSession, screen])
 
   // Watch OS color scheme changes
   useEffect(() => {
@@ -230,11 +296,11 @@ export function App({
   const loadPrefsForUser = useCallback((uid: string | null) => {
     prefUidRef.current = uid
     const loaded = readDisplayPreferences(uid, storageRef.current)
+    rememberLaunchTheme(loaded.theme, storageRef.current)
     prefsRef.current = loaded
     setPreferences(loaded)
     setPaletteOpen(false)
     setPrefStatus('')
-    applyDocumentTheme(loaded, getSystemDark())
   }, [])
 
   const teardownListeners = useCallback(() => {
@@ -257,6 +323,13 @@ export function App({
     setDialogStatus({ text: '', kind: '' })
     setSavingBudget(false)
     setCategories(readCategories(undefined))
+    setScope('shared')
+    setChoosingMember(false)
+    setCalendar(false)
+    setLedgerDay('')
+    setCalendarDisplay(defaultCalendarDisplay)
+    setAnalysisView('expense')
+    setExpenseFilters(null)
     setPendingWriteCount(0)
     setSettingsStatus({ text: '', kind: '' })
     setExportStatus('')
@@ -333,6 +406,10 @@ export function App({
 
   // App startup & Firebase auth listener
   useEffect(() => {
+    if (demoOnly) {
+      startDemo()
+      return teardownListeners
+    }
     if (!service.isConfigured()) {
       setScreen('setup')
       return
@@ -387,7 +464,7 @@ export function App({
       teardownListeners()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [service])
+  }, [service, demoOnly])
 
   const startDemo = useCallback(() => {
     teardownListeners()
@@ -411,6 +488,10 @@ export function App({
   }, [applyIncomingData, clearWriteUI, loadPrefsForUser, nowFn, teardownListeners, viewMonth])
 
   const exitDemo = useCallback(() => {
+    if (demoOnly) {
+      if (window.confirm('デモで入力した内容を消して最初に戻しますか？')) startDemo()
+      return
+    }
     teardownListeners()
     clearWriteUI()
     loadPrefsForUser(null)
@@ -421,7 +502,7 @@ export function App({
     setUser(null)
     setDataReady(false)
     setScreen(service.isConfigured() ? 'login' : 'setup')
-  }, [clearWriteUI, loadPrefsForUser, service, teardownListeners])
+  }, [clearWriteUI, demoOnly, loadPrefsForUser, service, startDemo, teardownListeners])
 
   const handleLogin = useCallback(async () => {
     setLoginError('')
@@ -466,6 +547,9 @@ export function App({
     return viewMonth === curMonth ? todayStr(effectiveNow) : `${viewMonth}-01`
   }, [calDayState, curMonth, effectiveNow, viewMonth])
 
+  const activeLedgerDay = monthKeyOf(ledgerDay) === viewMonth ? ledgerDay
+    : viewMonth === curMonth ? todayStr(effectiveNow) : viewMonth + '-01'
+
   const moveMonth = useCallback((step: number) => {
     setViewMonth((m) => addMonths(m, step))
   }, [])
@@ -480,13 +564,15 @@ export function App({
   )
 
   // Dialog open/close helpers
-  const openExpenseDialog = useCallback((existing: Expense | null) => {
+  const openExpenseDialog = (existing: Expense | null) => {
+    if (!ledgerReady) return
     const sessionId = dialogSessionSeqRef.current++
     activeDialogSessionRef.current = sessionId
-    setDialog({ kind: 'expense', sessionId, existing })
+    setDialog({ kind: 'expense', sessionId, existing, scope,
+      presetDate: !existing && calendar && !expenseFilters ? activeLedgerDay : undefined })
     setDialogBusy(false)
     setDialogStatus({ text: '', kind: '' })
-  }, [])
+  }
 
   const openPlanDialog = useCallback((existing: Plan | null, presetDate: string | null = null) => {
     const sessionId = dialogSessionSeqRef.current++
@@ -502,6 +588,10 @@ export function App({
     setDialogBusy(false)
     setDialogStatus({ text: '', kind: '' })
   }, [])
+
+  useEffect(() => {
+    if (privateState.failed && dialog?.kind === 'expense' && dialog.scope === 'personal') closeDialog()
+  }, [privateState.failed, dialog, closeDialog])
 
   // Async write runner for dialogs (supports close-while-pending & account-switch isolation)
   const runDialogWrite = useCallback(
@@ -564,18 +654,31 @@ export function App({
       const sessionId = dialog.sessionId
       const b = backendRef.current
       if (!b) return
+      const isPersonal = dialog.scope === 'personal'
+      if (isPersonal && (!personalBackend || !ledgerReady)) return
+      const label = data.kind === 'income' ? '収入' : '支出'
       void runDialogWrite(
         sessionId,
-        () => (existingId ? b.updateExpense(existingId, data) : b.addExpense(data)),
+        () => {
+          if (isPersonal) {
+            const entry = personalInput(data)
+            return existingId ? b.personal.updateEntry(existingId, entry) : b.personal.addEntry(entry)
+          }
+          return existingId ? b.updateExpense(existingId, data) : b.addExpense(data)
+        },
         {
-          successToast: existingId ? '支出を更新しました' : '支出を記録しました',
+          successToast: isPersonal ? '個人の家計簿に保存しました' : label + (existingId ? 'を更新しました' : 'を記録しました'),
           onSuccess: () => {
+            // Edits stay in the result list. Show new entries even if the current filters exclude them.
+            if (existingId && expenseFilters) return
+            setExpenseFilters(null)
+            setLedgerDay(day => day ? data.date : '')
             setViewMonth(monthKeyOf(data.date))
           },
         },
       )
     },
-    [dialog, runDialogWrite],
+    [dialog, expenseFilters, ledgerReady, personalBackend, runDialogWrite],
   )
 
   const handleDeleteExpense = useCallback(
@@ -584,13 +687,15 @@ export function App({
       const sessionId = dialog.sessionId
       const b = backendRef.current
       if (!b) return
-      void runDialogWrite(sessionId, () => b.deleteExpense(existingId), {
+      const isPersonal = dialog.scope === 'personal'
+      if (isPersonal && (!personalBackend || !ledgerReady)) return
+      void runDialogWrite(sessionId, () => isPersonal ? b.personal.deleteEntry(existingId) : b.deleteExpense(existingId), {
         pendingText: '削除中…',
         isDelete: true,
-        successToast: '支出を削除しました',
+        successToast: '記録を削除しました',
       })
     },
-    [dialog, runDialogWrite],
+    [dialog, ledgerReady, personalBackend, runDialogWrite],
   )
 
   const handleSavePlan = useCallback(
@@ -625,13 +730,16 @@ export function App({
     [dialog, runDialogWrite],
   )
 
-  const handleSaveCategory: SaveCategory = async (id, change) => {
+  const saveCategoryFor = (target: LedgerScope): SaveCategory => async (id, change) => {
     const owner = accountGenRef.current
     const backend = backendRef.current
     if (!backend) throw new Error('共有データを読み込めません。')
     setPendingWriteCount(count => count + 1)
     try {
-      await backend.saveCategory(id, change)
+      if (target === 'personal') {
+        if (!personalBackend || !ledgerReady || personalBackend !== backend.personal) throw new Error('個人の保存先を確認できません。')
+        await personalBackend.saveCategory(id, change)
+      } else await backend.saveCategory(id, change)
     } catch (err) {
       const message = errorMessage(err, 'カテゴリを保存できませんでした。')
       if (owner === accountGenRef.current && backendRef.current === backend) notifyToast('error', message)
@@ -760,7 +868,7 @@ export function App({
       ? planView === 'calendar' && effectiveCalDay
         ? `${dateLabel(effectiveCalDay)}に予定を追加`
         : '予定を追加'
-      : '支出を追加'
+      : (personal ? '個人' : 'ふたり') + (calendar && !expenseFilters ? '・' + dateLabel(activeLedgerDay) : '') + 'の収支を追加'
 
   return (
     <>
@@ -786,13 +894,13 @@ export function App({
       )}
 
       {screen === 'app' && (
-        <main id="screen-app" className="screen">
+        <main id="screen-app" className={fixedLedger ? 'screen fixed-ledger' : 'screen'}>
           {mode === 'demo' && (
             <div className="demo-banner" id="demo-banner">
               <span>デモ表示（保存されません）</span>
               <span className="spacer" />
               <button type="button" id="btn-exit-demo" className="demo-exit-btn" onClick={exitDemo}>
-                終了
+                {demoOnly ? '最初に戻す' : '終了'}
               </button>
             </div>
           )}
@@ -810,23 +918,77 @@ export function App({
             </div>
           )}
 
-          <header className="monthbar page-header">
-            <MonthNavigation month={viewMonth} onMove={moveMonth} />
-            <SoftGlassButton id="this-month" pull={false} onClick={() => setViewMonth(currentMonthKey(nowFn()))}>
-              今月
-            </SoftGlassButton>
-          </header>
+          {ledgerTab && (
+            <div className={showingCalendar ? 'calendar-bar' : undefined}>
+              <LedgerSwitch scope={scope} onChange={changeScope} />
+              {showingCalendar && <CalendarTools display={calendarDisplay} onChange={setCalendarDisplay} />}
+            </div>
+          )}
 
-          {tab === 'expenses' && (
+          {!ledgerReady && (
+            <PersonalSetup data={privateData} failed={privateState.failed} retry={privateState.retry}
+              onSave={saveMember} onCancel={member ? () => setChoosingMember(false) : undefined} />
+          )}
+
+          {!searchingExpenses && !showingCalendar && !showingAnalysis && ledgerReady && (
+            <header className="monthbar page-header">
+              <MonthNavigation month={viewMonth} onMove={moveMonth} />
+              <SoftGlassButton id="this-month" pull={false} onClick={() => {
+                setViewMonth(currentMonthKey(nowFn()))
+                if (tab === 'expenses') setLedgerDay(todayStr(nowFn()))
+              }}>
+                今月
+              </SoftGlassButton>
+            </header>
+          )}
+
+          {(tab === 'expenses' || searchingExpenses) && ledgerReady && (
             <>
-              <BudgetCard
+              {!expenseFilters && !calendar && (personal && member ? (
+                <PersonalSummary entries={monthEntries} member={member} onChange={() => setChoosingMember(true)} />
+              ) : (
+                <>
+                  <BudgetCard
+                    viewMonth={viewMonth}
+                    expenses={expenses}
+                    budgetPolicies={budgetPolicies}
+                    now={effectiveNow}
+                    onGotoSettings={() => setTab('settings')}
+                  />
+                  {monthEntries.some(e => e.kind === 'income') && <CashflowSummary entries={monthEntries} label="ふたりの月間収支" />}
+                </>
+              ))}
+              <ExpensesPanel
                 viewMonth={viewMonth}
-                expenses={expenses}
-                budgetPolicies={budgetPolicies}
-                now={effectiveNow}
-                onGotoSettings={() => setTab('settings')}
+                categories={ledgerCategories}
+                expenses={ledgerEntries}
+                personal={personal}
+                calendar={calendar}
+                day={ledgerDay === activeLedgerDay ? ledgerDay : ''}
+                today={todayStr(effectiveNow)}
+                display={calendarDisplay}
+                fixed={fixedLedger}
+                onSelectDay={date => {
+                  setLedgerDay(date)
+                  if (date) setViewMonth(monthKeyOf(date))
+                }}
+                onMoveMonth={step => {
+                  setLedgerDay('')
+                  moveMonth(step)
+                }}
+                onToday={() => {
+                  setViewMonth(currentMonthKey(nowFn()))
+                  setLedgerDay('')
+                }}
+                onChangeCalendar={show => {
+                  setCalendar(show)
+                  setLedgerDay('')
+                }}
+                filters={expenseFilters}
+                fromAnalysis={tab === 'analysis'}
+                onChangeFilters={setExpenseFilters}
+                onSelectExpense={openExpenseDialog}
               />
-              <ExpensesPanel viewMonth={viewMonth} categories={categories} expenses={expenses} onSelectExpense={openExpenseDialog} />
             </>
           )}
 
@@ -846,21 +1008,29 @@ export function App({
             />
           )}
 
-          {tab === 'analysis' && (
+          {showingAnalysis && (
             <AnalysisPanel
+              key={scope}
               viewMonth={viewMonth}
-              categories={categories}
-              expenses={expenses}
-              budgetPolicies={budgetPolicies}
+              currentMonth={curMonth}
+              view={analysisView}
+              onView={setAnalysisView}
+              onMoveMonth={moveMonth}
+              onToday={() => setViewMonth(currentMonthKey(nowFn()))}
+              personal={personal}
+              categories={ledgerCategories}
+              expenses={ledgerEntries}
+              budgetPolicies={personal ? [] : budgetPolicies}
               preferences={preferences}
               onChangeTrend={updatePreferences}
+              onOpenEntries={setExpenseFilters}
             />
           )}
 
           {tab === 'settings' && (
             <SettingsPanel
               categories={categories}
-              onSaveCategory={handleSaveCategory}
+              onSaveCategory={saveCategoryFor('shared')}
               viewMonth={viewMonth}
               mode={mode}
               user={user}
@@ -888,6 +1058,7 @@ export function App({
               onReloadPage={handleReloadPage}
               onExportJson={handleExportJson}
               onLogout={handleLogout}
+              demoOnly={demoOnly}
             />
           )}
 
@@ -899,11 +1070,14 @@ export function App({
                   aria-label="表示切り替え"
                   size="lg"
                   value={tab}
-                  onValueChange={setTab}
+                  onValueChange={next => {
+                    if (next !== tab) setExpenseFilters(null)
+                    setTab(next)
+                  }}
                   highlightClassName="dock-selection"
                   className="glass-dock-tabs"
                   options={[
-                    { value: 'expenses', label: '支出', icon: <IconReceipt /> },
+                    { value: 'expenses', label: '収支', icon: <IconReceipt /> },
                     { value: 'plans', label: '予定', icon: <IconCalendar /> },
                     { value: 'analysis', label: '分析', icon: <IconChart /> },
                     { value: 'settings', label: '設定', icon: <IconSettings /> },
@@ -911,7 +1085,7 @@ export function App({
                 />
               </nav>
 
-              {(tab === 'expenses' || tab === 'plans') && (
+              {ledgerReady && (tab === 'expenses' || tab === 'plans') && (
                 <SoftGlassButton
                   id="fab"
                   material="tinted"
@@ -930,14 +1104,16 @@ export function App({
         </main>
       )}
 
-      {dialog?.kind === 'expense' && (
+      {dialog?.kind === 'expense' && dialog.scope === scope && ledgerReady && (
         <ExpenseDialog
-          categories={categories}
-          onSaveCategory={handleSaveCategory}
+          personal={dialog.scope === 'personal'}
+          presetDate={dialog.presetDate}
+          categories={dialog.scope === 'personal' ? privateCategories : categories}
+          onSaveCategory={saveCategoryFor(dialog.scope)}
           key={dialog.sessionId}
           open={true}
           existing={dialog.existing}
-          viewMonth={viewMonth}
+          viewMonth={expenseFilters ? expenseFilters.month || curMonth : viewMonth}
           now={effectiveNow}
           busy={dialogBusy}
           status={dialogStatus}

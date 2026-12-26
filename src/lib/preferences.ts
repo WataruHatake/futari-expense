@@ -13,6 +13,23 @@ export function preferenceStorageKey(uid: string | null | undefined): string | n
   return uid ? `futari-expense.display.v1.${uid}` : null
 }
 
+// The pre-auth hint in index.html contains only the mode, never a user id or ledger data.
+const LAUNCH_THEME_KEY = 'futari-expense.launch-theme.v1'
+
+export function readLaunchTheme(storage?: Pick<Storage, 'getItem'> | null): ThemeMode {
+  try {
+    const mode = storage?.getItem(LAUNCH_THEME_KEY)
+    if (mode === 'dark' || mode === 'light') return mode
+  } catch { /* Storage may be blocked. */ }
+  return 'auto'
+}
+
+export function rememberLaunchTheme(theme: ThemeMode, storage?: Pick<Storage, 'setItem'> | null) {
+  try {
+    storage?.setItem(LAUNCH_THEME_KEY, theme)
+  } catch { /* This hint is optional. */ }
+}
+
 export function readDisplayPreferences(
   uid: string | null | undefined,
   storage?: Pick<Storage, 'getItem'> | null,
@@ -55,6 +72,7 @@ export function writeDisplayPreferences(
   try {
     if (!storage) throw new Error('storage unavailable')
     storage.setItem(key, JSON.stringify(prefs))
+    rememberLaunchTheme(prefs.theme, storage)
     return 'この端末に保存しました。'
   } catch {
     return 'この端末に保存できませんでした。今回の表示にだけ適用します。'
@@ -71,6 +89,9 @@ export function applyDocumentTheme(
   root: HTMLElement = document.documentElement,
 ): 'light' | 'dark' {
   const scheme = resolveColorScheme(prefs.theme, systemDark)
+  if (root.dataset.colorScheme !== scheme) {
+    root.classList.toggle('soften-light', root.dataset.colorScheme === 'dark' && scheme === 'light')
+  }
   root.setAttribute('data-color-scheme', scheme)
   root.setAttribute('data-palette', prefs.palette)
   // Trigger Liquid Glass engine's MutationObserver (watches class/data-theme/style) on palette & scheme changes.

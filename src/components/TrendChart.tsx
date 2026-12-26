@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { policyForMonth } from '@/lib/budget'
 import { addMonths, monthKeyOf, monthLabel, monthShort, shortYen, yen } from '@/lib/format'
+import { isExpense } from '@/lib/money'
 import type { BudgetPolicy, DisplayPreferences, Expense } from '@/lib/types'
 
 type TrendPreferences = Pick<DisplayPreferences, 'trendMonths' | 'trendDirection'>
@@ -64,6 +65,7 @@ export function TrendChart({ viewMonth, expenses, budgetPolicies, preferences, o
 
   const totals = new Map<string, number>()
   for (const expense of expenses) {
+    if (!isExpense(expense)) continue
     const month = monthKeyOf(expense.date)
     totals.set(month, (totals.get(month) ?? 0) + (Number(expense.amount) || 0))
   }

@@ -1,5 +1,7 @@
-export type CategoryId = 'food' | 'cafe' | 'transport' | 'play' | 'shopping' | 'travel' | 'gift' | 'other'
-export type PayerId = 'wataru' | 'yuna' | 'split'
+export type PersonId = 'wataru' | 'yuna'
+export type PayerId = PersonId | 'split'
+export type EntryKind = 'expense' | 'income'
+export type LedgerScope = 'shared' | 'personal'
 export type SplitMode = 'equal' | 'percent' | 'amount'
 export type PlanWhoId = 'both' | 'wataru' | 'yuna'
 export type PlanFilterId = 'all' | PlanWhoId
@@ -24,7 +26,10 @@ export type PaletteId =
 export interface Expense {
   id: string
   date: string
-  category: CategoryId | string
+  category: string
+  /** Records written before income support are expenses. */
+  kind?: EntryKind
+  excludeFromRatio?: boolean
   amount: number
   payer: PayerId | string
   title: string
@@ -42,6 +47,8 @@ export interface RawExpense extends Omit<Expense, 'title' | 'memo'> {
 }
 
 export interface ExpenseWriteInput {
+  kind?: EntryKind
+  excludeFromRatio?: boolean
   date: string
   category: string
   amount: number
@@ -102,6 +109,9 @@ export interface SettingsPolicyRecord {
 
 export interface CategoryRecord {
   name: string
+  icon?: string
+  kind?: EntryKind
+  /** Read-only legacy metadata. Never rendered as a glyph. */
   emoji?: string
   archived?: boolean
 }
@@ -109,6 +119,25 @@ export interface CategoryRecord {
 export interface ExpenseCategory extends CategoryRecord {
   id: string
   color: string
+}
+
+export type PersonalInput = Pick<ExpenseWriteInput, 'date' | 'title' | 'memo' | 'amount' | 'category'> & { kind: EntryKind }
+export type PersonalEntry = PersonalInput & { id: string; ts?: number }
+export interface PersonalProfile {
+  member?: PersonId
+  expenseCategories?: SettingsDoc['expenseCategories']
+}
+export interface PersonalData {
+  entries: PersonalEntry[]
+  profile: PersonalProfile
+}
+export interface PersonalBackend {
+  start: (onData: (data: PersonalData) => void, onError: (error: unknown) => void) => () => void
+  saveMember: (member: PersonId) => Promise<void>
+  saveCategory: (id: string, change: Partial<CategoryRecord>) => Promise<void>
+  addEntry: (data: PersonalInput) => Promise<unknown>
+  updateEntry: (id: string, data: PersonalInput) => Promise<void>
+  deleteEntry: (id: string) => Promise<void>
 }
 
 export interface SettingsDoc extends SettingsPolicyRecord {
@@ -138,6 +167,7 @@ export interface AppUser {
 }
 
 export interface AppBackend {
+  readonly personal: PersonalBackend
   start: (onData: (data: RawAppData) => void, onError?: (err: unknown, accessLost: boolean) => void) => () => void
   addExpense: (expense: ExpenseWriteInput) => Promise<unknown> | void
   updateExpense: (id: string, expense: ExpenseWriteInput) => Promise<unknown> | void

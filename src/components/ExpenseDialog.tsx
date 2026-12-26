@@ -1,14 +1,18 @@
 import { useState } from 'react'
 
 import { CategoryManager, type CategoryProps } from '@/components/CategoryManager'
-import { CategoryIcon } from '@/components/Icons'
+import { CategoryIcon, IconLock, IconPair } from '@/components/Icons'
 import { GlassDialog, GlassDialogContent, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
+import { inputCategories } from '@/lib/categories'
 import { PAYERS, SPLIT_MODES } from '@/lib/constants'
-import { currentMonthKey, parseWholeNumber, todayStr, yen } from '@/lib/format'
-import type { Expense, ExpenseWriteInput, PayerId, SplitMode } from '@/lib/types'
+import { currentMonthKey, parseWholeNumber, parseYen, todayStr, yen } from '@/lib/format'
+import { burdenOf } from '@/lib/money'
+import type { EntryKind, Expense, ExpenseWriteInput, PayerId, SplitMode } from '@/lib/types'
 
 interface ExpenseDialogProps extends CategoryProps {
   open: boolean
+  personal: boolean
+  presetDate?: string
   existing: Expense | null
   viewMonth: string
   now?: Date
@@ -22,6 +26,8 @@ interface ExpenseDialogProps extends CategoryProps {
 
 export function ExpenseDialog({
   open,
+  personal,
+  presetDate,
   existing,
   categories,
   onSaveCategory,
@@ -40,11 +46,28 @@ export function ExpenseDialog({
   const initialRawTitle = existing ? existing.title : ''
   const initialSingleLineTitle = initialRawTitle.replace(/[\r\n]+/g, ' ')
 
-  const [date, setDate] = useState(existing?.date ?? defaultDate)
+  const [date, setDate] = useState(existing?.date ?? presetDate ?? defaultDate)
   const [title, setTitle] = useState(initialSingleLineTitle)
   const [managing, setManaging] = useState(false)
-  const choices = categories.filter(c => !c.archived || c.id === existing?.category)
+  const [kind, setKind] = useState<EntryKind>(existing?.kind ?? 'expense')
+  const [exclude, setExclude] = useState(existing?.excludeFromRatio === true)
+  const [expanded, setExpanded] = useState(false)
+  const income = kind === 'income'
+  const label = income ? '収入' : '支出'
+  const available = (type: EntryKind) => inputCategories(categories, type, personal, existing?.category)
+  const choices = available(kind)
   const [category, setCategory] = useState(existing?.category ?? choices[0]?.id ?? '')
+  const visibleChoices = expanded ? choices : choices.slice(0, 8)
+  const chosen = choices.find(c => c.id === category)
+  if (!expanded && chosen && !visibleChoices.includes(chosen)) visibleChoices[7] = chosen
+  const changeKind = (next: EntryKind) => {
+    if (kind === next) return
+    setKind(next)
+    setExpanded(false)
+    setCategory((existing?.kind ?? 'expense') === next && existing ? existing.category : available(next)[0]?.id ?? '')
+    setArmedDelete(false)
+    onValidationError('')
+  }
   const [amountText, setAmountText] = useState(existing?.amount ? String(existing.amount) : '')
   const [payer, setPayer] = useState<PayerId>(
     existing?.payer === 'yuna' || existing?.payer === 'split' ? existing.payer : 'wataru',
@@ -61,20 +84,26 @@ export function ExpenseDialog({
   const [memo, setMemo] = useState(existing?.memo ?? '')
   const [armedDelete, setArmedDelete] = useState(false)
 
-  const totalAmount = parseWholeNumber(amountText, 1)
-  const parsedAmtW = parseWholeNumber(amtW, 0)
-  const parsedAmtY = parseWholeNumber(amtY, 0)
-  const amtNote =
-    parsedAmtW != null && parsedAmtY != null && totalAmount != null && Number.isSafeInteger(parsedAmtW + parsedAmtY)
-      ? `現在の合計 ${yen(parsedAmtW + parsedAmtY)} ／ 支出額 ${yen(totalAmount)}${parsedAmtW + parsedAmtY === totalAmount ? '（一致しています）' : '（一致していません）'}`
-      : '二人の合計が支出額と一致するように入力してください。片方を入力すると、残りが自動で入ります。'
-
+  const totalAmount = parseYen(amountText, 1)
+  const parsedAmtW = parseYen(amtW, 0)
+  const parsedAmtY = parseYen(amtY, 0)
+  const pct = parseWholeNumber(pctW, 0, 100)
+  const pctOther = parseWholeNumber(pctY, 0, 100)
+  const validSplit = splitMode === 'equal' || (splitMode === 'percent'
+    ? pct != null && pctOther != null && pct + pctOther === 100
+    : parsedAmtW != null && parsedAmtY != null && totalAmount != null && parsedAmtW === totalAmount - parsedAmtY)
+  const shares = payer === 'split' && totalAmount != null && validSplit
+    ? burdenOf({ amount: totalAmount, payer, splitMode, splitPctWataru: pct, splitAmtWataru: parsedAmtW })
+    : null
+  const [fixedSide, setFixedSide] = useState<'wataru' | 'yuna'>('wataru')
   const handleAmountChange = (val: string) => {
     setAmountText(val)
-    if (splitMode === 'amount') {
-      const w = parseWholeNumber(amtW, 0)
-      const t = parseWholeNumber(val, 1)
-      if (w != null && t != null && w <= t) setAmtY(String(t - w))
+    if (splitMode !== 'amount') return
+    const fixed = fixedSide === 'wataru' ? parsedAmtW : parsedAmtY
+    const t = parseYen(val, 1)
+    if (fixed != null && t != null && fixed <= t) {
+      if (fixedSide === 'wataru') setAmtY(String(t - fixed))
+      else setAmtW(String(t - fixed))
     }
   }
 
@@ -91,34 +120,38 @@ export function ExpenseDialog({
   }
 
   const handleAmtWChange = (val: string) => {
+    setFixedSide('wataru')
     setAmtW(val)
-    const n = parseWholeNumber(val, 0)
+    const n = parseYen(val, 0)
     if (n != null && totalAmount != null && n <= totalAmount) setAmtY(String(totalAmount - n))
   }
 
   const handleAmtYChange = (val: string) => {
+    setFixedSide('yuna')
     setAmtY(val)
-    const n = parseWholeNumber(val, 0)
+    const n = parseYen(val, 0)
     if (n != null && totalAmount != null && n <= totalAmount) setAmtW(String(totalAmount - n))
   }
 
   const handleSave = () => {
     if (busy) return
-    const amount = parseWholeNumber(amountText, 1)
+    const amount = totalAmount
     if (!date) {
       onValidationError('日付を入力してください。')
       return
     }
     if (amount == null) {
-      onValidationError('金額は1円以上の半角数字で入力してください。')
+      onValidationError('金額は1円以上の整数で入力してください。')
       return
     }
-    if (!choices.some(c => c.id === category) && category !== existing?.category) {
+    if (!chosen && !(category && category === existing?.category && kind === (existing.kind ?? 'expense'))) {
       onValidationError('カテゴリを選んでください。')
       return
     }
     const data: ExpenseWriteInput = {
       date,
+      kind,
+      excludeFromRatio: !personal && !income && exclude,
       category,
       amount,
       payer,
@@ -129,25 +162,25 @@ export function ExpenseDialog({
       splitAmtWataru: null,
       splitAmtYuna: null,
     }
-    if (payer === 'split') {
+    if (!personal && payer === 'split') {
       data.splitMode = splitMode
       if (splitMode === 'percent') {
-        const pw = parseWholeNumber(pctW, 0, 100)
-        const py = parseWholeNumber(pctY, 0, 100)
+        const pw = pct
+        const py = pctOther
         if (pw == null || py == null || pw + py !== 100) {
           onValidationError('割合は0〜100の整数で、二人の合計が100%になるように入力してください。')
           return
         }
         data.splitPctWataru = pw
       } else if (splitMode === 'amount') {
-        const aw = parseWholeNumber(amtW, 0)
-        const ay = parseWholeNumber(amtY, 0)
+        const aw = parsedAmtW
+        const ay = parsedAmtY
         if (aw == null || ay == null) {
-          onValidationError('二人それぞれの負担額を0円以上の半角数字で入力してください。')
+          onValidationError(income ? '受取額を0円以上の整数で入力してください。' : '負担額を0円以上の整数で入力してください。')
           return
         }
         if (aw !== amount - ay) {
-          onValidationError(`二人の負担額の合計を支出額（${yen(amount)}）に合わせてください。`)
+          onValidationError(`二人の${income ? '受取額' : '負担額'}の合計を${label}額（${yen(amount)}）に合わせてください。`)
           return
         }
         data.splitAmtWataru = aw
@@ -180,22 +213,39 @@ export function ExpenseDialog({
     >
       {managing ? (
         <GlassDialogContent key="categories" initialFocus="content" tint={0.95} className="entry-dialog">
-          <GlassDialogTitle>支出カテゴリ</GlassDialogTitle>
+          <GlassDialogTitle>{personal ? '個人' : 'ふたり'}の{label}カテゴリ</GlassDialogTitle>
           <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-0.5" id="sheet">
             <CategoryManager
+              personal={personal}
+              entryKind={kind}
               categories={categories}
               onSaveCategory={onSaveCategory}
               onAdded={id => { setCategory(id); setManaging(false) }}
             />
           </div>
           <button type="button" className="dialog-action dialog-action-quiet" onClick={() => setManaging(false)}>
-            支出の入力に戻る
+            {label}の入力に戻る
           </button>
         </GlassDialogContent>
       ) : (
       <GlassDialogContent key="expense" tint={0.95} className="entry-dialog">
-        <GlassDialogTitle>{isEdit ? '支出を編集' : '支出を追加'}</GlassDialogTitle>
+        <GlassDialogTitle className="ledger-dialog-title">
+          {personal ? <IconLock /> : <IconPair />}
+          {personal ? '自分だけの記録' : 'ふたりの記録'}{isEdit && 'を編集'}
+        </GlassDialogTitle>
         <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-0.5" id="sheet">
+          <div className="static-options entry-kind" role="group" aria-label="収支の種類">
+            {(['expense', 'income'] as const).map(value => (
+              <label key={value}>
+                <input className="sr-only" type="radio" name="entry-kind" value={value} checked={kind === value}
+                  disabled={busy} onChange={() => changeKind(value)} />
+                <span>{value === 'expense' ? '支出' : '収入'}</span>
+              </label>
+            ))}
+          </div>
+          {income && !personal && (
+            <p className="sub">この収入は相手にも表示されます。自分だけの収入は「個人」で記録してください。</p>
+          )}
           <div className="field expense-amount">
             <label htmlFor="f-amount">金額</label>
             <div className="amount-wrap">
@@ -203,6 +253,7 @@ export function ExpenseDialog({
               <input
                 type="text"
                 id="f-amount"
+                autoComplete="off"
                 inputMode="numeric"
                 disabled={busy}
                 placeholder="0"
@@ -228,8 +279,9 @@ export function ExpenseDialog({
             <input
               type="text"
               id="f-title"
+              autoComplete="off"
               disabled={busy}
-              placeholder="例：スーパー買い出し"
+              placeholder={income ? '例：12月分' : '例：スーパー買い出し'}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
@@ -242,7 +294,7 @@ export function ExpenseDialog({
             </div>
             {choices.length === 0 && <p className="sub">「追加・編集」からカテゴリを追加または復元してください。</p>}
             <div className="pick-grid" id="f-cats">
-              {choices.map((c) => (
+              {visibleChoices.map((c) => (
                 <button
                   key={c.id}
                   type="button"
@@ -253,15 +305,21 @@ export function ExpenseDialog({
                   data-pick={c.id}
                   onClick={() => setCategory(c.id)}
                 >
-                  <CategoryIcon id={c.id} emoji={c.emoji} />
+                  <CategoryIcon id={c.id} icon={c.icon} />
                   {c.name}{c.archived && '（削除済み）'}
                 </button>
               ))}
             </div>
+            {choices.length > 8 && (
+              <button type="button" className="more-categories" aria-controls="f-cats" aria-expanded={expanded}
+                disabled={busy} onClick={() => setExpanded(!expanded)}>
+                {expanded ? '閉じる' : 'すべてのカテゴリ（' + choices.length + '）'}
+              </button>
+            )}
           </div>
 
-          <div className="field">
-            <label>払った人</label>
+          {!personal && <div className="field">
+            <label>{income ? '受け取った人' : '払った人'}</label>
             <div className="segmented" id="f-payers">
               {PAYERS.map((p) => (
                 <button
@@ -274,15 +332,23 @@ export function ExpenseDialog({
                   data-pick={p.id}
                   onClick={() => setPayer(p.id)}
                 >
-                  {p.name}
+                  {income && p.id === 'split' ? 'ふたり' : p.name}
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
 
-          {payer === 'split' && (
+          {!personal && !income && (
+            <label className="treat-option">
+              <input type="checkbox" id="f-treat" role="switch" disabled={busy} checked={exclude}
+                onChange={event => setExclude(event.target.checked)} />
+              <span><b>おごり</b><small>デート予算に含め、負担比から外す</small></span>
+            </label>
+          )}
+
+          {!personal && payer === 'split' && (
             <div className="field" id="f-split">
-              <label>割り勘の負担の決め方</label>
+              <label>{income ? '収入の分け方' : '割り勘の分け方'}</label>
               <div className="segmented" id="f-splitmodes">
                 {SPLIT_MODES.map((m) => (
                   <button
@@ -357,10 +423,14 @@ export function ExpenseDialog({
                     </div>
                   </div>
                   <p className="split-note" id="f-amt-note">
-                    {amtNote}
+                    {validSplit ? '合計が一致しています。' : '片方を入力すると、残りが自動で入ります。'}
                   </p>
                 </div>
               )}
+              {shares && <div className="split-preview" role="status">
+                <span>わたる <b>{yen(shares.wataru)}</b></span>
+                <span>ゆな <b>{yen(shares.yuna)}</b></span>
+              </div>}
             </div>
           )}
 
@@ -368,6 +438,7 @@ export function ExpenseDialog({
             <label htmlFor="f-memo">メモ（任意）</label>
             <textarea
               id="f-memo"
+              autoComplete="off"
               rows={2}
               disabled={busy}
               value={memo}
@@ -385,7 +456,7 @@ export function ExpenseDialog({
                 className={`dialog-action dialog-action-danger w-full${armedDelete ? ' armed' : ''}`}
                 onClick={handleDelete}
               >
-                {armedDelete ? '本当に削除しますか？ 再タップで削除' : 'この支出を削除'}
+                {armedDelete ? '本当に削除しますか？ 再タップで削除' : 'この' + label + 'を削除'}
               </button>
             </div>
           )}
@@ -413,7 +484,7 @@ export function ExpenseDialog({
               className="dialog-action dialog-action-primary flex-1"
               onClick={handleSave}
             >
-              保存
+              {personal ? '自分だけに保存' : 'ふたりに保存'}
             </button>
           </div>
         </div>

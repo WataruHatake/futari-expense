@@ -1,10 +1,10 @@
 import { addMonths, monthKeyOf } from './format'
-import { validRatio } from './money'
+import { isExpense, validRatio } from './money'
 import type { BudgetPolicy, Expense, SettingsDoc, SettingsPolicyRecord } from './types'
 
 export function readBudgetPolicies(
   settings: SettingsDoc,
-  expenses: readonly Pick<Expense, 'date'>[],
+  expenses: readonly Pick<Expense, 'date' | 'kind'>[],
   currentMonth: string,
 ): BudgetPolicy[] {
   const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -18,6 +18,7 @@ export function readBudgetPolicies(
     if (!validMonth.test(start)) {
       start = currentMonth
       for (const expense of expenses) {
+        if (!isExpense(expense)) continue
         const month = monthKeyOf(expense.date)
         if (validMonth.test(month) && month < start) start = month
       }
@@ -58,7 +59,7 @@ export function policyForMonth(
 
 export function budgetPeriod(
   policies: readonly BudgetPolicy[],
-  expenses: readonly Pick<Expense, 'date' | 'amount'>[],
+  expenses: readonly Pick<Expense, 'date' | 'amount' | 'kind'>[],
   selectedMonth: string,
   currentMonth: string,
 ): { carryIn: number; savings: number } {
@@ -66,6 +67,7 @@ export function budgetPeriod(
   if (!policies.length) return result
   const spending: Record<string, number> = {}
   for (const expense of expenses) {
+    if (!isExpense(expense)) continue
     const month = monthKeyOf(expense.date)
     spending[month] = (spending[month] || 0) + (Number(expense.amount) || 0)
   }

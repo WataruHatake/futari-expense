@@ -10,15 +10,15 @@ export function SetupScreen({ onStartDemo }: { onStartDemo: () => void }) {
         <span className="dot" />
         設定待ち：Firebase接続設定が未入力です
       </span>
-      <h1 className="app-h1">2人の支出管理（共有版）</h1>
+      <h1 className="app-h1">ふたりの家計簿</h1>
       <p className="sub">
-        このページは、わたるとゆなが二人のスマホで同じデータを見て編集できる共有版です。データの保存と同期には Firebase（Googleの無料サービス）を使います。接続設定が入るまではデータは保存されません。設定の前に、画面の見た目だけ先に確認することもできます。
+        ふたりの収支と予定を共有しながら、それぞれの個人記録も管理できます。保存と同期にはFirebaseへの接続が必要です。
       </p>
 
       <div className="card">
         <h2 className="app-h2">まず画面を確認する</h2>
         <p className="sub">
-          サンプルデータ入りのデモモードで、支出の記録・予定・分析・予算まわりの画面をそのまま触れます。デモ中の入力は保存されず、ページを閉じると消えます。
+          サンプルデータ入りのデモモードで、ふたりと個人の収支・カレンダー・予定・分析・予算の画面をそのまま触れます。デモ中の入力は保存されず、ページを閉じると消えます。
         </p>
         <SoftGlassButton id="btn-demo-setup" material="tinted" size="lg" className="glass-primary w-full" onClick={onStartDemo}>
           デモモードで画面を確認する
@@ -66,18 +66,8 @@ export function SetupScreen({ onStartDemo }: { onStartDemo: () => void }) {
           <li>
             <span className="no">5</span>
             <div>
-              <b>Firestoreのルールで二人のアカウントだけに制限する</b>
-              <span>Firestoreの「ルール」タブに下の例を貼り、メールアドレスを二人のGoogleアカウントに書き換えます。</span>
-              <div className="codeblock">{`rules_version = '2';
-service cloud.firestore {
-  match /{document=**} {
-    allow read, write: if request.auth != null
-      && request.auth.token.email in [
-        'わたるのメールアドレス',
-        'ゆなのメールアドレス'
-      ];
-  }
-}`}</div>
+              <b>共有と個人のアクセス権を設定する</b>
+              <span>リポジトリの firestore.rules の許可リストに2人のアカウントを設定し、本人限定のルールを検証してから公開してください。全データを2人に許可する設定では個人記録を保護できません。</span>
             </div>
           </li>
           <li>
@@ -109,8 +99,8 @@ export function LoginScreen({
     <main id="screen-login" className="screen">
       <div className="welcome">
         <img src="./icon-180.png" width="112" height="112" alt="" />
-        <h1 className="app-h1">2人の支出管理</h1>
-        <p>支出も予定も、ふたりで共有。<br />どちらのスマホからでも記録できます。</p>
+        <h1 className="app-h1">ふたりの家計簿</h1>
+        <p>ふたりの家計簿と予定は一緒に。<br />自分だけの収支は個人の家計簿に。</p>
         <button type="button" id="btn-login" onClick={onLogin}>
           <IconGoogle />Googleでログイン
         </button>

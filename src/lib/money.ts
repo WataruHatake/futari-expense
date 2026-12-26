@@ -1,10 +1,14 @@
 import { monthKeyOf, yen } from './format'
 import type { BudgetRatio, Expense } from './types'
 
-export function spentInMonth(expenses: readonly Pick<Expense, 'date' | 'amount'>[], key: string): number {
+export function isExpense(entry: Pick<Expense, 'kind'>) {
+  return entry.kind !== 'income'
+}
+
+export function spentInMonth(expenses: readonly Pick<Expense, 'date' | 'amount' | 'kind'>[], key: string): number {
   let sum = 0
   for (const e of expenses) {
-    if (monthKeyOf(e.date) === key) sum += Number(e.amount) || 0
+    if (isExpense(e) && monthKeyOf(e.date) === key) sum += Number(e.amount) || 0
   }
   return sum
 }
@@ -28,6 +32,17 @@ export function burdenOf(
   }
   const first = Math.ceil(a / 2)
   return { wataru: first, yuna: a - first }
+}
+
+export function totalBurden(expenses: readonly Expense[]): BudgetRatio {
+  const total = { wataru: 0, yuna: 0 }
+  for (const expense of expenses) {
+    if (!isExpense(expense) || expense.excludeFromRatio === true) continue
+    const share = burdenOf(expense)
+    total.wataru += share.wataru
+    total.yuna += share.yuna
+  }
+  return total
 }
 
 /** 支出リストに添える割り勘の内訳表記 */

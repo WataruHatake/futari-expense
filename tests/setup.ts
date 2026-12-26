@@ -43,5 +43,5 @@ afterEach(() => {
   document.documentElement.removeAttribute('data-color-scheme')
   document.documentElement.removeAttribute('data-palette')
   document.documentElement.removeAttribute('data-theme')
-  document.documentElement.classList.remove('dark')
+  document.documentElement.classList.remove('dark', 'soften-light')
 })

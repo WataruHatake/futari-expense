@@ -44,6 +44,10 @@ export function yen(n: number): string {
   return '¥' + Math.round(n).toLocaleString('ja-JP')
 }
 
+export function amountInYen(n: number): string {
+  return (n < 0 ? '−' : '') + Math.round(Math.abs(n)).toLocaleString('ja-JP') + '円'
+}
+
 export function shortYen(v: number): string {
   if (v >= 10000) {
     const m = v / 10000
@@ -57,6 +61,13 @@ export function parseWholeNumber(text: unknown, minimum: number, maximum?: numbe
   const value = Number(text)
   if (!Number.isSafeInteger(value) || value < minimum || (maximum != null && value > maximum)) return null
   return value
+}
+
+// Accept pasted Japanese prices, but never discard a sign, decimal or malformed grouping.
+export function parseYen(text: string, minimum: number): number | null {
+  const normalized = text.trim().replace(/[０-９，]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+  const match = /^[¥￥]?([0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)円?$/.exec(normalized)
+  return match ? parseWholeNumber(match[1].replaceAll(',', ''), minimum) : null
 }
 
 export function uid(): string {

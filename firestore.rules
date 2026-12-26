@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Template only. Substitute the existing two member emails outside version control.
+    function member() {
+      return request.auth != null && request.auth.token.email in ['__MEMBER_1__', '__MEMBER_2__'];
+    }
+    function owner(uid) {
+      return member() && request.auth.token.email_verified == true && request.auth.uid == uid;
+    }
+    match /expenses/{entry} {
+      allow read, write: if member();
+    }
+    match /plans/{entry} {
+      allow read, write: if member();
+    }
+    match /settings/main {
+      allow read, write: if member();
+    }
+    match /personalLedgers/{uid}/entries/{entry} {
+      allow read, write: if owner(uid);
+    }
+    match /personalLedgers/{uid}/settings/main {
+      allow read, write: if owner(uid);
+    }
+    // No recursive allow. Unmatched paths, including the private-mode guard, are denied.
+  }
+}

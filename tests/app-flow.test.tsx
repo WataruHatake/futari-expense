@@ -1,75 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-
 import App from '@/App'
-
-import {
-  createMockFirebaseService,
-  installMatchMedia,
-  makeMemoryStorage,
-  type MockRecords,
-} from './helpers/mock-service'
-
-const FIXED_NOW = new Date('2026-12-06T03:00:00Z')
-
-async function flush() {
-  await act(async () => {
-    await Promise.resolve()
-    await Promise.resolve()
-    await Promise.resolve()
-  })
-}
-
-async function startTestApp(options: {
-  records?: MockRecords
-  user?: { uid: string; email?: string } | null
-  storage?: Pick<Storage, 'getItem' | 'setItem'> | null
-  darkMode?: boolean
-  rejectInitialReads?: boolean
-  onReload?: (href: string) => void
-  onConfirm?: (msg: string) => boolean
-  href?: string
-} = {}) {
-  const media = installMatchMedia(!!options.darkMode)
-  const storage = options.storage !== undefined ? options.storage : makeMemoryStorage()
-  const mock = createMockFirebaseService({
-    records: options.records,
-    user: options.user,
-    rejectInitialReads: options.rejectInitialReads,
-  })
-  const view = render(
-    <App
-      service={mock.service}
-      storage={storage}
-      now={() => new Date(FIXED_NOW.getTime())}
-      onReload={options.onReload}
-      onConfirm={options.onConfirm}
-      getLocationHref={() => options.href ?? 'https://example.test/futari-expense/'}
-      disableToaster
-    />,
-  )
-  await flush()
-
-  function selectTab(label: '支出' | '予定' | '分析' | '設定') {
-    const nav = document.querySelector('nav[aria-label="表示切り替え"]')!
-    const btn = Array.from(nav.querySelectorAll('button')).find((b) => b.textContent?.includes(label))
-    if (!btn) throw new Error(`Tab not found: ${label}`)
-    fireEvent.click(btn)
-  }
-
-  return {
-    ...view,
-    mock,
-    media,
-    storage,
-    selectTab,
-    byId: <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null,
-    input(id: string, value: string) {
-      const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement
-      fireEvent.change(el, { target: { value } })
-    },
-  }
-}
+import { createMockFirebaseService, installMatchMedia, makeMemoryStorage } from './helpers/mock-service'
+import { flush, startTestApp } from './helpers/start-app'
 
 describe('支出・予定のCRUDと書き込み制御', () => {
   it('支出の保存失敗で下書きを保持し、遅延中の連打でも1回だけ保存する', async () => {
@@ -237,7 +170,7 @@ describe('予算・負担比・分析', () => {
     expect(app.byId('set-ratio-preview')).toHaveTextContent('¥6,173')
     app.selectTab('予定')
     expect(app.byId('b-goal')).toBeNull()
-    app.selectTab('支出')
+    app.selectTab('収支')
     expect(app.byId('b-remain')).toHaveTextContent('¥30,000')
   })
 
@@ -252,7 +185,7 @@ describe('予算・負担比・分析', () => {
     app.input('set-budget', '10000')
     fireEvent.click(app.byId('btn-save-settings')!)
     await flush()
-    app.selectTab('支出')
+    app.selectTab('収支')
     expect(screen.getByRole('heading', { name: '予算オーバー' })).toBeInTheDocument()
     expect(app.byId('b-remain')).toHaveTextContent('¥2,000')
     expect(app.byId('b-pct')).toHaveTextContent('120%')
@@ -393,6 +326,60 @@ describe('予定カレンダー・複数日帯・祝日・横フリック', () =
 })
 
 describe('テーマ・12パレット・再読み込み・エクスポート・認証セキュリティ', () => {
+  it('端末がダークで保存済みの設定がライトなら、初回の認証後も次回の起動時も段階的に明るくする', async () => {
+    installMatchMedia(true)
+    const storage = makeMemoryStorage()
+    storage.setItem('futari-expense.display.v1.alpha', JSON.stringify({ theme: 'light', palette: 'blue-horizon' }))
+    const root = document.documentElement
+    const launch = () => {
+      // index.html paints the dark system background before the JS bundle runs.
+      root.dataset.colorScheme = 'dark'
+      root.classList.remove('soften-light')
+      return render(<App service={createMockFirebaseService().service} storage={storage} disableToaster />)
+    }
+    const first = launch()
+    expect(root.dataset.colorScheme).toBe('dark')
+    await flush()
+    expect(root.dataset.theme).toBe('blue-horizon-light')
+    expect(root).toHaveClass('soften-light')
+    expect(storage.getItem('futari-expense.launch-theme.v1')).toBe('light')
+    first.unmount()
+
+    launch()
+    expect(document.getElementById('screen-loading')).toBeInTheDocument()
+    expect(root.dataset.colorScheme).toBe('light')
+    expect(root).toHaveClass('soften-light')
+    await flush()
+    expect(root.dataset.theme).toBe('blue-horizon-light')
+  })
+
+  it('ダーク指定は端末がライトでも読み込み中から維持し、ログアウト時は端末の設定に戻す', async () => {
+    installMatchMedia(false)
+    const storage = makeMemoryStorage()
+    storage.setItem('futari-expense.launch-theme.v1', 'dark')
+    storage.setItem('futari-expense.display.v1.alpha', JSON.stringify({ theme: 'dark' }))
+    const mock = createMockFirebaseService()
+    const root = document.documentElement
+    render(<App service={mock.service} storage={storage} disableToaster />)
+    expect(document.getElementById('screen-loading')).toBeInTheDocument()
+    expect(root.dataset.colorScheme).toBe('dark')
+    await flush()
+    expect(root.dataset.colorScheme).toBe('dark')
+    expect(root).not.toHaveClass('soften-light')
+    mock.switchUser(null)
+    await flush()
+    expect(root.dataset.colorScheme).toBe('light')
+    expect(storage.getItem('futari-expense.launch-theme.v1')).toBe('auto')
+  })
+
+  it('保存領域が使えない場合も端末の配色で開ける', async () => {
+    const blocked = () => { throw new Error('blocked') }
+    const app = await startTestApp({ storage: { getItem: blocked, setItem: blocked }, darkMode: true })
+    expect(app.byId('screen-app')).toBeInTheDocument()
+    expect(document.documentElement.dataset.colorScheme).toBe('dark')
+    expect(document.documentElement).not.toHaveClass('soften-light')
+  })
+
   it('12種のカラーパレットと表示モードをアカウントごとに保存・復元する', async () => {
     const storage = makeMemoryStorage()
     const app = await startTestApp({ storage })
@@ -567,6 +554,18 @@ describe('テーマ・12パレット・再読み込み・エクスポート・�
           settings: { main: { budget: 30000, leftoverMode: 'save', startMonth: '2026-11' } },
         },
       })
+      fireEvent.click(document.querySelector('.ledger-switch button:last-child')!)
+      await flush()
+      fireEvent.click(document.querySelector('.personal-setup .pick')!)
+      await flush()
+      fireEvent.click(app.byId('fab')!)
+      fireEvent.click(document.querySelector('.entry-kind input[value="income"]')!)
+      app.input('f-amount', '312345')
+      app.input('f-title', '非公開の給与明細')
+      app.input('f-memo', '非公開のメモ')
+      fireEvent.click(app.byId('f-save')!)
+      await flush()
+      expect(app.byId('personal-income')).toHaveTextContent('¥312,345')
       app.selectTab('設定')
       fireEvent.click(app.byId('export-json')!)
       expect(capturedBlobs).toHaveLength(1)
@@ -577,11 +576,15 @@ describe('テーマ・12パレット・再読み込み・エクスポート・�
         reader.onerror = () => reject(reader.error)
         reader.readAsText(capturedBlobs[0].blob)
       })
-      expect(text).not.toMatch(/personal@example\.test|private-uid/)
+      expect(text).not.toMatch(/personal@example\.test|private-uid|312345|非公開/)
       const json = JSON.parse(text)
       expect(json.schemaVersion).toBe(2)
+      expect(json.incomes).toEqual([])
       expect(json.expenses[0].paidBy).toEqual({ wataru: 501, yuna: 500 })
       expect(json.plans[0].plannedBudget).toBe(35000)
+      app.selectTab('収支')
+      await flush()
+      expect(app.byId('personal-income')).toHaveTextContent('¥312,345')
     } finally {
       URL.createObjectURL = origCreate
       URL.revokeObjectURL = origRevoke
@@ -591,22 +594,22 @@ describe('テーマ・12パレット・再読み込み・エクスポート・�
 })
 
 describe('支出カテゴリと画面の設定', () => {
-  it('支出の下書きを保ったまま絵文字付きカテゴリを作り、削除後も明細・分析を維持して復元できる', async () => {
+  it('支出の下書きを保ったまま線画付きカテゴリを作り、削除後も明細・分析を維持して復元できる', async () => {
     const app = await startTestApp({ records: { settings: { main: { budget: 30000 } } } })
     fireEvent.click(app.byId('fab')!)
     app.input('f-amount', '3500')
     app.input('f-title', 'ドッグフード')
     fireEvent.click(screen.getByText('追加・編集'))
     fireEvent.click(screen.getByText('カテゴリを追加'))
-    app.input('category-name', ' ペット ')
-    fireEvent.click(screen.getByText('🐾'))
+    app.input('category-name', ' 犬のごはん ')
+    fireEvent.click(screen.getByLabelText('ペットのアイコン'))
     fireEvent.click(screen.getByText('追加する'))
     await flush()
     const settings = () => app.mock.records.settings.get('main')!
     const [id] = Object.keys(settings().expenseCategories!)
-    expect(settings().expenseCategories![id]).toMatchObject({ name: 'ペット', emoji: '🐾', archived: false })
+    expect(settings().expenseCategories![id]).toMatchObject({ name: '犬のごはん', icon: 'pet', archived: false })
     expect(settings().budget).toBe(30000)
-    expect(document.querySelector('#f-cats .active')).toHaveTextContent('ペット')
+    expect(document.querySelector('#f-cats .active')).toHaveTextContent('犬のごはん')
     expect(app.byId('f-amount')).toHaveValue('3500')
     fireEvent.click(app.byId('f-save')!)
     await flush()
@@ -615,7 +618,7 @@ describe('支出カテゴリと画面の設定', () => {
     app.selectTab('設定')
     app.input('set-budget', '45000')
     fireEvent.click(document.querySelector('.category-settings summary')!)
-    fireEvent.click(screen.getByText('ペット'))
+    fireEvent.click(screen.getByText('犬のごはん'))
     fireEvent.click(screen.getByText('このカテゴリを削除'))
     expect(settings().expenseCategories![id].archived).toBe(false)
     fireEvent.click(screen.getByText('もう一度押すと削除します'))
@@ -623,26 +626,27 @@ describe('支出カテゴリと画面の設定', () => {
     expect(settings().expenseCategories![id].archived).toBe(true)
     expect(app.byId('set-budget')).toHaveValue('45000')
     app.selectTab('分析')
-    expect(document.querySelector('.legend-row')).toHaveTextContent('🐾 ペット')
+    expect(document.querySelector('.legend-row')).toHaveTextContent('犬のごはん')
+    expect(document.querySelector('.legend-row [data-icon="pet"]')).toBeInTheDocument()
     expect(document.querySelector('.legend-row')).toHaveTextContent('¥3,500')
-    app.selectTab('支出')
-    expect(app.byId('expense-list')).toHaveTextContent('ペット')
+    app.selectTab('収支')
+    expect(app.byId('expense-list')).toHaveTextContent('犬のごはん')
     fireEvent.click(app.byId('fab')!)
-    expect(app.byId('f-cats')).not.toHaveTextContent('ペット')
+    expect(app.byId('f-cats')).not.toHaveTextContent('犬のごはん')
     fireEvent.click(app.byId('f-cancel')!)
     fireEvent.click(document.querySelector('[data-expense]')!)
-    expect(document.querySelector('#f-cats .active')).toHaveTextContent('ペット（削除済み）')
+    expect(document.querySelector('#f-cats .active')).toHaveTextContent('犬のごはん（削除済み）')
     fireEvent.click(app.byId('f-cancel')!)
     app.selectTab('設定')
     fireEvent.click(document.querySelector('.category-settings summary')!)
     fireEvent.click(document.querySelector('.archived-categories summary')!)
-    fireEvent.click(screen.getByLabelText('ペットを復元'))
+    fireEvent.click(screen.getByLabelText('犬のごはんを復元'))
     await flush()
-    expect(settings().expenseCategories![id]).toMatchObject({ name: 'ペット', emoji: '🐾', archived: false })
+    expect(settings().expenseCategories![id]).toMatchObject({ name: '犬のごはん', icon: 'pet', archived: false })
     expect([...app.mock.records.expenses.values()]).toEqual([expense])
   })
 
-  it('カテゴリの重複や絵文字の入力ミスを防ぎ、保存失敗時も入力を保つ', async () => {
+  it('カテゴリの重複を防ぎ、保存失敗時も選んだ線画と入力を保つ', async () => {
     const app = await startTestApp()
     app.selectTab('設定')
     fireEvent.click(document.querySelector('.category-settings summary')!)
@@ -651,20 +655,19 @@ describe('支出カテゴリと画面の設定', () => {
     fireEvent.click(screen.getByText('追加する'))
     expect(screen.getByRole('alert')).toHaveTextContent('同じ名前')
     app.input('category-name', '家族')
-    app.input('category-emoji', '🐱🐱')
-    fireEvent.click(screen.getByText('追加する'))
-    expect(screen.getByRole('alert')).toHaveTextContent('絵文字を1つ')
     expect(app.mock.writes).toHaveLength(0)
-    app.input('category-emoji', '👨‍👩‍👧')
+    expect(app.byId('category-emoji')).toBeNull()
+    fireEvent.click(screen.getByLabelText('ゲームのアイコン'))
     app.mock.failNextWrite()
     fireEvent.click(screen.getByText('追加する'))
     await flush()
     expect(app.byId('category-name')).toHaveValue('家族')
-    expect(app.byId('category-emoji')).toHaveValue('👨‍👩‍👧')
+    expect(screen.getByLabelText('ゲームのアイコン')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('alert')).toHaveTextContent('権限')
     fireEvent.click(screen.getByText('追加する'))
     await flush()
-    expect(document.querySelector('.category-manager')).toHaveTextContent('👨‍👩‍👧家族')
+    expect(document.querySelector('.category-manager')).toHaveTextContent('家族')
+    expect(screen.getByText('家族').closest('button')?.querySelector('[data-icon="game"]')).toBeInTheDocument()
   })
 
   it('起動タブを4択から選び直し、端末のアカウントごとに復元する', async () => {
@@ -707,7 +710,7 @@ describe('支出カテゴリと画面の設定', () => {
     expect(document.querySelectorAll('.trend-column')).toHaveLength(3)
     fireEvent.click(screen.getByLabelText('2026年11月の支出 ¥23,000、目標 ¥35,000'))
     expect(document.querySelector('.trend-detail')).toHaveTextContent('¥23,000')
-    app.selectTab('支出')
+    app.selectTab('収支')
     app.selectTab('分析')
     expect(document.querySelectorAll('.trend-column')).toHaveLength(3)
     fireEvent.click(app.byId('next-month')!)

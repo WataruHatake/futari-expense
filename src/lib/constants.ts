@@ -1,6 +1,10 @@
-import type { CategoryId, ExpenseCategory, PaletteId, PayerId, PlanWhoId, SplitMode } from './types'
+import type { ExpenseCategory, PaletteId, PayerId, PlanWhoId, SplitMode } from './types'
 
-export const CATEGORIES: readonly { id: CategoryId; name: string; color: string }[] = [
+// Keep related categories distinguishable while respecting the selected palette.
+const shade = (base: string, accent: string) =>
+  'color-mix(in srgb, var(--cat-' + base + ') 65%, var(--cat-' + accent + '))'
+
+export const CATEGORIES: readonly ExpenseCategory[] = [
   { id: 'food', name: '食事', color: 'var(--cat-food)' },
   { id: 'cafe', name: 'カフェ', color: 'var(--cat-cafe)' },
   { id: 'transport', name: '交通', color: 'var(--cat-transport)' },
@@ -9,6 +13,29 @@ export const CATEGORIES: readonly { id: CategoryId; name: string; color: string 
   { id: 'travel', name: '旅行', color: 'var(--cat-travel)' },
   { id: 'gift', name: 'プレゼント', color: 'var(--cat-gift)' },
   { id: 'other', name: 'その他', color: 'var(--cat-other)' },
+  { id: 'groceries', name: '食費', color: shade('food', 'travel') },
+  { id: 'dining', name: '外食費', color: shade('gift', 'cafe') },
+  { id: 'starbucks', name: 'スタバ', color: shade('food', 'cafe') },
+  { id: 'daily', name: '日用品', color: shade('travel', 'transport') },
+  { id: 'clothing', name: '衣服', color: shade('shopping', 'gift') },
+  { id: 'car', name: '車', color: shade('other', 'food') },
+  { id: 'game', name: 'ゲーム', color: shade('transport', 'play') },
+  { id: 'hotel', name: 'ホテル', color: shade('play', 'cafe') },
+  { id: 'study', name: '勉強', color: shade('transport', 'other') },
+  { id: 'gym', name: 'ジム', color: shade('shopping', 'play') },
+  { id: 'rent', name: '家賃', color: shade('transport', 'travel') },
+  { id: 'utilities', name: '水道光熱', color: shade('cafe', 'food') },
+  { id: 'phone', name: '通信費', color: shade('transport', 'food') },
+  { id: 'medical', name: '医療費', color: shade('gift', 'shopping') },
+  { id: 'beauty', name: '美容', color: shade('shopping', 'other') },
+  { id: 'subscription', name: 'サブスク', color: shade('play', 'other') },
+  { id: 'pet', name: 'ペット', color: shade('cafe', 'gift') },
+  { id: 'hobby', name: '趣味', color: shade('play', 'shopping') },
+  { id: 'salary', name: '給与', color: 'var(--cat-food)', kind: 'income' },
+  { id: 'bonus', name: '賞与', color: 'var(--cat-cafe)', kind: 'income' },
+  { id: 'sidejob', name: '副収入', color: 'var(--cat-transport)', kind: 'income' },
+  { id: 'refund', name: '返金', color: 'var(--cat-travel)', kind: 'income' },
+  { id: 'incomeOther', name: '臨時収入', color: 'var(--cat-play)', kind: 'income' },
 ]
 
 export const PAYERS: readonly { id: PayerId; name: string }[] = [
@@ -49,7 +76,7 @@ export const PALETTE_IDS = Object.keys(PALETTES) as PaletteId[]
 export const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'] as const
 
 export function catById(id: string, categories: readonly ExpenseCategory[] = CATEGORIES): ExpenseCategory {
-  return categories.find((c) => c.id === id) ?? CATEGORIES[CATEGORIES.length - 1]
+  return categories.find((c) => c.id === id) ?? CATEGORIES.find(c => c.id === 'other')!
 }
 
 export function payerName(id: string): string {

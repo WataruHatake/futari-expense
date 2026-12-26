@@ -3,13 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <style>@layer theme, base, components, app, utilities;</style>
     <meta name="color-scheme" content="light dark" />
-    <meta name="apple-mobile-web-app-title" content="2人の支出管理" />
+    <style>
+      @layer theme, base, components, app, utilities;
+      html { background-color: var(--bg, #f3f5f6); }
+      html[data-color-scheme="dark"] { color-scheme: dark; background-color: var(--bg, #0c0e10); }
+    </style>
+    <script>
+      // Keep a dark launch surface until React can reveal the saved mode without a flash.
+      let dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches
+      try { dark ||= localStorage.getItem('futari-expense.launch-theme.v1') === 'dark' } catch {}
+      if (dark) document.documentElement.dataset.colorScheme = 'dark'
+    </script>
+    <meta name="apple-mobile-web-app-title" content="ふたりの家計簿" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
     <link rel="icon" href="data:," />
-    <title>2人の支出管理（共有版）</title>
+    <title>ふたりの家計簿</title>
   </head>
   <body>
     <div id="root"></div>
