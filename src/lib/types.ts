@@ -1,3 +1,4 @@
+import type { AccountChange, JointAccount } from './joint-account'
 import type { Occurrence, RecurringChange, RecurringRules } from './recurring'
 
 export type PersonId = 'wataru' | 'yuna'
@@ -156,6 +157,7 @@ export interface PersonalBackend {
 }
 
 export interface SettingsDoc extends SettingsPolicyRecord {
+  jointAccount?: JointAccount
   recurring?: RecurringRules<ExpenseWriteInput>
   expenseCategories?: Record<string, Partial<CategoryRecord>>
   startMonth?: string | null
@@ -184,6 +186,7 @@ export interface AppUser {
 
 export interface AppBackend {
   readonly personal: PersonalBackend
+  changeJointAccount: (change: AccountChange) => Promise<void>
   changeRecurring: (change: RecurringChange<ExpenseWriteInput>) => Promise<void>
   start: (onData: (data: RawAppData) => void, onError?: (err: unknown, accessLost: boolean) => void) => () => void
   addExpense: (expense: ExpenseWriteInput) => Promise<unknown> | void

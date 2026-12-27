@@ -13,6 +13,8 @@ import {
 } from '@/components/Icons'
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
+import { JointAccountDialog } from '@/components/JointAccountDialog'
+import type { AccountEditor } from '@/components/JointAccountPanel'
 import { CalendarTools, defaultCalendarDisplay } from '@/components/LedgerCalendar'
 import { CashflowSummary, LedgerSwitch, PersonalSetup, PersonalSummary, usePersonalLedger } from '@/components/LedgerScope'
 import { PlanDialog } from '@/components/PlanDialog'
@@ -40,6 +42,7 @@ import {
 } from '@/lib/format'
 import { personalDisplayCategories, personalInput, personalLedger, type LedgerItem } from '@/lib/ledger'
 import { validRatio } from '@/lib/money'
+import { createNoticeLinks } from '@/lib/notice-links'
 import { firstDue, recurringEntries, type RecurringChange, type Schedule, type Upcoming } from '@/lib/recurring'
 import {
   applyDocumentTheme,
@@ -90,6 +93,7 @@ type EntryDialog = {
 }
 type ActiveDialog =
   | EntryDialog
+  | { kind: 'account'; sessionId: number; scope: 'shared'; editor: AccountEditor }
   | { kind: 'recurring'; sessionId: number; scope: LedgerScope }
   | { kind: 'plan'; sessionId: number; existing: Plan | null; presetDate: string | null }
   | null
@@ -245,6 +249,7 @@ export function App({
 
   // Refs for race-safe async write & auth lifecycle coordination
   const backendRef = useRef<AppBackend | null>(null)
+  const noticeLinks = useRef<ReturnType<typeof createNoticeLinks> | null>(null)
   const unsubBackendRef = useRef<(() => void) | null>(null)
   const accountGenRef = useRef(0)
   const listenGenRef = useRef(0)
@@ -356,6 +361,7 @@ export function App({
 
   const loadPrefsForUser = useCallback((uid: string | null) => {
     prefUidRef.current = uid
+    noticeLinks.current = createNoticeLinks(uid, storageRef.current)
     const loaded = readDisplayPreferences(uid, storageRef.current)
     rememberLaunchTheme(loaded.theme, storageRef.current)
     prefsRef.current = loaded
@@ -619,6 +625,15 @@ export function App({
   )
 
   // Dialog open/close helpers
+  function openAccountDialog(editor: AccountEditor) {
+    if (scope !== 'shared') return
+    const sessionId = dialogSessionSeqRef.current++
+    activeDialogSessionRef.current = sessionId
+    setDialog({ kind: 'account', sessionId, scope, editor })
+    setDialogBusy(false)
+    setDialogStatus({ text: '', kind: '' })
+  }
+
   const openRecurringDialog = useCallback(() => {
     if (!ledgerReady) return
     const sessionId = dialogSessionSeqRef.current++
@@ -1086,6 +1101,7 @@ export function App({
           {showingAnalysis && (
             <AnalysisPanel
               key={scope}
+              joint={{ account: personal ? undefined : settings.jointAccount, today, onMonth: setViewMonth, onOpen: openAccountDialog }}
               viewMonth={viewMonth}
               currentMonth={curMonth}
               view={analysisView}
@@ -1211,6 +1227,37 @@ export function App({
           onSubmit={handleSaveExpense}
           onDelete={handleDeleteExpense}
           onValidationError={(text) => setDialogStatus({ text, kind: 'error' })}
+        />
+      )}
+
+      {dialog?.kind === 'account' && scope === 'shared' && showingAnalysis && noticeLinks.current && (
+        <JointAccountDialog
+          key={dialog.sessionId}
+          links={noticeLinks.current}
+          editor={dialog.editor}
+          account={settings.jointAccount}
+          today={today}
+          busy={dialogBusy}
+          status={dialogStatus}
+          onClose={closeDialog}
+          onError={text => setDialogStatus({ text, kind: 'error' })}
+          onSubmit={(change, afterSave) => {
+            const backend = backendRef.current
+            if (!backend) return
+            const remove = change.next === null
+            void runDialogWrite(dialog.sessionId, () => backend.changeJointAccount(change), {
+              isDelete: remove,
+              pendingText: remove ? '削除中…' : '保存中…',
+              successToast: change.type === 'deposits' ? change.next.length + '件の入金を記録しました' :
+                remove ? '記録を削除しました' : change.type === 'config' ? '口座の設定を保存しました' : '入出金を記録しました',
+              onSuccess: () => {
+                if (afterSave && !afterSave()) notifyToast('error', '記録は保存しましたが、この端末に名義の設定を保存できませんでした。')
+                if (change.type === 'entry' && change.next) setViewMonth(monthKeyOf(change.next.date))
+                if (change.type === 'deposits') setViewMonth(monthKeyOf(change.next.map(item => item.date).sort().at(-1)))
+                if (change.type === 'config' && (!change.previous || viewMonth < monthKeyOf(change.next.date))) setViewMonth(curMonth)
+              },
+            })
+          }}
         />
       )}
 

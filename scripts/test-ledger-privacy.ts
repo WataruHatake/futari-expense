@@ -133,8 +133,50 @@ try {
   assert.equal(settings.budgetHistory['2026-12'].budget, 2000)
   assert.equal(settings.recurring.one.entry.title, 'shared')
   await backend.changeRecurring({ type: 'future', id: 'one', revision: 1, through: '2026-11-30', replacement: null })
-  assert.deepEqual(Object.keys((await getDocFromServer(doc(b, 'settings/main'))).data()!.recurring), ['two'])
+  const afterSchedules = (await getDocFromServer(doc(b, 'settings/main'))).data()!
+  assert.deepEqual(Object.keys(afterSchedules.recurring), ['two'])
   console.log('PASS Private and shared schedules isolated, concurrent changes retained, stale exceptions rejected')
+
+  const partner = createFirebaseBackend(b, { requireServerRead: () => true, onServerReadConfirmed() {} }, 'beta', () => 'beta')
+  const config = { date: '2025-01-01', opening: 5000, goal: 100000 }
+  const first = { date: '2025-01-02', kind: 'wataru' as const, amount: 3000, memo: '' }
+  const second = { ...first, kind: 'yuna' as const, amount: 2000 }
+  await backend.changeJointAccount({ type: 'config', previous: null, next: config })
+  await Promise.all([
+    backend.changeJointAccount({ type: 'entry', id: 'first', previous: null, next: first }),
+    partner.changeJointAccount({ type: 'entry', id: 'second', previous: null, next: second }),
+  ])
+  const corrected = { ...first, amount: 3500 }
+  await partner.changeJointAccount({ type: 'entry', id: 'first', previous: first, next: corrected })
+  await assert.rejects(backend.changeJointAccount({ type: 'entry', id: 'first', previous: first, next: { ...first, amount: 4000 } }))
+  await assert.rejects(backend.changeJointAccount({ type: 'entry', id: 'first', previous: first, next: null }))
+  assert.deepEqual((await getDocFromServer(doc(a, 'settings/main'))).data(), {
+    ...afterSchedules, jointAccount: { config, entries: { first: corrected, second } },
+  })
+  // The same delivery reference produces one entry ID on both devices.
+  const sameNotice = { type: 'entry' as const, id: 'notice_sample', previous: null, next: first }
+  const attempts = await Promise.allSettled([backend.changeJointAccount(sameNotice), partner.changeJointAccount(sameNotice)])
+  assert.equal(attempts.filter(result => result.status === 'fulfilled').length, 1)
+  assert.deepEqual((await getDocFromServer(doc(b, 'settings/main'))).data()!.jointAccount.entries,
+    { first: corrected, second, notice_sample: first })
+  // Each preview has different IDs. Concurrent imports must still commit only one complete batch.
+  const batch = (prefix: string) => ({ type: 'deposits' as const, next: [
+    { id: 'csv_' + prefix + '1', date: '2025-01-04', amount: 10000, kind: 'wataru' as const, matches: 0 },
+    { id: 'csv_' + prefix + '2', date: '2025-01-04', amount: 7000, kind: 'yuna' as const, matches: 0 },
+  ] })
+  const imports = await Promise.allSettled([
+    backend.changeJointAccount(batch('a')), partner.changeJointAccount(batch('b')),
+  ])
+  assert.equal(imports.filter(result => result.status === 'fulfilled').length, 1)
+  const winner = imports[0].status === 'fulfilled' ? 'a' : 'b'
+  assert.deepEqual((await getDocFromServer(doc(b, 'settings/main'))).data()!.jointAccount.entries, {
+    first: corrected, second, notice_sample: first,
+    ['csv_' + winner + '1']: { ...first, date: '2025-01-04', amount: 10000 },
+    ['csv_' + winner + '2']: { ...second, date: '2025-01-04', amount: 7000 },
+  })
+  console.log('PASS Concurrent bank statement imports save one complete copy')
+  console.log('PASS Joint account retains both deposits and other settings, stale edits and deletions rejected')
+
   await store.addEntry(input)
   const id = await synced
   await store.updateEntry(id, { ...input, amount: 110 })
@@ -142,6 +184,7 @@ try {
   assert.equal((await getDocsFromServer(collection(b, 'personalLedgers/beta/entries'))).size, 0)
   user = 'beta'
   await assert.rejects(backend.changeRecurring({ type: 'start', id: 'three', rule: shared }))
+  await assert.rejects(backend.changeJointAccount({ type: 'entry', id: 'second', previous: second, next: null }))
   await assert.rejects(store.changeRecurring(start))
   await assert.rejects(store.deleteEntry(id))
   user = 'alpha'

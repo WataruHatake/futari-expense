@@ -425,3 +425,67 @@
     .ledger-actions .text-action { min-width: 44px; }
   }
 }
+
+@layer app {
+  .savings-source { justify-content: center; margin: 6px auto 0; }
+  .savings-source button { padding-inline: 18px; }
+  .joint-account {
+    --plot: clamp(142px, 19svh, 195px);
+    font-variant-numeric: tabular-nums;
+  }
+  .account-balance { padding: 14px 16px; margin-block: 4px 8px; }
+  .account-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .account-amount { font-size: clamp(1.375rem, 7.4vw, 2rem); line-height: 1.35; font-weight: 600; letter-spacing: -0.03em; }
+  .account-balance .dialog-action { font-size: 0.875rem; gap: 3px; padding: 8px 12px; min-height: 44px; }
+  .account-balance svg { width: 17px; }
+  .account-goal { margin-top: 12px; color: var(--ink-2); font-size: 0.8125rem; }
+  .account-goal strong { color: var(--ink); font-weight: 500; }
+  .account-goal progress {
+    display: block; appearance: none; width: 100%; height: 8px; background: var(--field);
+    border: 0; border-radius: 8px; margin-bottom: 7px; overflow: hidden; accent-color: var(--green);
+  }
+  .account-goal progress::-webkit-progress-bar { background: transparent; }
+  .account-goal progress::-webkit-progress-value { background: var(--green); border-radius: 8px; }
+  .account-goal progress::-moz-progress-bar { background: var(--green); border-radius: 8px; }
+  .joint-account .saving-month[aria-pressed="false"] .saving-bar { background: var(--green-pale); }
+  .saving-month[aria-pressed="true"] .saving-bar { background: var(--green); }
+  .saving-month[aria-pressed="true"] .saving-tick { color: var(--green-deep); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .joint-account .saving-tick { padding-bottom: 5px; }
+  .account-month { margin-top: 12px; font-weight: 500; }
+  .account-month span { font-size: 0.875rem; }
+  .analysis-scroll.joint-account .cashflow { margin-block: 8px 14px; }
+  .joint-account dt i { display: inline-block; width: 8px; height: 8px; margin: 0 5px 1px 0; border-radius: 50%; }
+  .account-contributions { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .account-contributions h2 { color: var(--ink-2); font-size: 0.8125rem; }
+  .account-contributions dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 4px; gap: 12px; }
+  .account-contributions dl div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
+  .account-contributions dt { font-size: 0.8125rem; color: var(--ink-2); }
+  .account-contributions dd { font-size: 0.9375rem; font-weight: 500; }
+  .joint-account .cashflow:has(> div:nth-child(4)) > div { flex-basis: 50%; }
+  .joint-account .cashflow > div:nth-child(3):not(:last-child) { border-left: none; }
+  .joint-account .savings-row small { display: block; font-weight: 400; margin-top: 2px; }
+  .joint-account .savings-row { grid-template-columns: minmax(0, 1fr) minmax(0, auto) 14px; }
+  .account-note { margin-block: 16px; }
+}
+@layer app {
+  .notice-open { width: 100%; background: var(--ok-bg); border-radius: 15px; margin-bottom: 12px; }
+  .field textarea[aria-label="振込入金通知"] { min-height: 108px; margin-bottom: 6px; }
+  .notice-summary { background: var(--ok-bg); border-radius: 14px; padding: 10px 13px; margin-bottom: 12px; }
+  .notice-summary + .ratio-field .pick:last-child { grid-column: 1 / -1; }
+  .notice-option { display: flex; gap: 8px; align-items: center; min-height: 44px; font-size: 0.875rem; }
+  .notice-option input { accent-color: var(--green); width: 20px; height: 20px; flex: none; }
+}
+@layer app {
+  .notice-actions, .statement-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+  .notice-actions .text-action { font-size: min(0.875rem, 3.8vw); padding-inline: 3px; }
+  .statement-fields .field { min-width: 0; }
+  .statement-fields .field select, .statement-deposit select { min-height: 44px; padding-inline: 8px; border-radius: 10px; }
+  .statement-source .small { margin-top: 10px; }
+  .statement-example { font-size: 0.875rem; color: var(--ink-2); }
+  .statement-example summary { padding-block: 11px; color: var(--green-deep); }
+  .statement-deposit { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 8px; }
+  .statement-deposit .small { margin: 3px 0 6px; }
+  .statement-example, .statement-deposit .small, .notice-summary { overflow-wrap: anywhere; }
+  .statement-warning { color: var(--warn-ink); background: var(--warn-bg); padding: 8px; font-size: 0.8125rem; border-radius: 8px; margin-bottom: 6px; }
+  .statement-total { font-variant-numeric: tabular-nums; font-size: 0.875rem; margin-bottom: 10px; }
+}

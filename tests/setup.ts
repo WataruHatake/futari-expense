@@ -3,6 +3,11 @@ import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
 // jsdom shims for browser APIs used by Liquid Glass UI & the app
+// The dialog checks browser scrollbar support when it locks the page.
+if (typeof CSS !== 'undefined' && typeof CSS.supports !== 'function') {
+  CSS.supports = () => false
+}
+
 if (typeof HTMLCanvasElement !== 'undefined') {
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext
 }

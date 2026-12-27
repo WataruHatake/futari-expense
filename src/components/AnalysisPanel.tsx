@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { categoryTotals, savingsForYear } from '@/lib/analysis'
 import { policyForMonth } from '@/lib/budget'
@@ -14,6 +14,7 @@ import { CategoryIcon, IconChevronRight } from './Icons'
 import { GlassTabs } from './liquid-glass/glass-tabs'
 import { MonthNavigation } from './MonthNavigation'
 import { SavingsChart, SavingsList } from './SavingsChart'
+import { JointAccountPanel, type JointAccountProps } from './JointAccountPanel'
 import { TrendChart, type TrendChartProps } from './TrendChart'
 
 const views = [
@@ -27,6 +28,7 @@ const views = [
 export type AnalysisView = typeof views[number]['value']
 
 interface AnalysisPanelProps extends TrendChartProps {
+  joint: JointAccountProps
   view: AnalysisView
   currentMonth: string
   personal: boolean
@@ -136,11 +138,13 @@ function CategoryRow({ cat, value, total, label, onSelect }: {
 }
 
 export function AnalysisPanel({
-  personal, categories, view, currentMonth, onView, onOpenEntries, onMoveMonth, onToday, ...trend
+  personal, categories, view, currentMonth, onView, onOpenEntries, onMoveMonth, onToday, joint, ...trend
 }: AnalysisPanelProps) {
   const { expenses, viewMonth, budgetPolicies } = trend
   const year = viewMonth.slice(0, 4)
   const savings = view === 'savings'
+  const [showAccount, setShowAccount] = useState(false)
+  const account = savings && !personal && showAccount
   const annual = savings || view === 'annualExpense' || view === 'annualIncome'
   const kind = view === 'income' || view === 'annualIncome' ? 'income' : 'expense'
   const label = kind === 'income' ? '収入' : '支出'
@@ -151,7 +155,7 @@ export function AnalysisPanel({
   const parts = categoryTotals(list, categories)
   const used = new Set(parts.map(part => part.cat.id))
   const unused = inputCategories(categories, kind, personal).filter(cat => !used.has(cat.id))
-  const rows = savings ? savingsForYear(expenses, year, currentMonth) : []
+  const rows = savings && !account ? savingsForYear(expenses, year, currentMonth) : []
   const monthly = annual ? [] : expenses.filter(e => monthKeyOf(e.date) === viewMonth)
   const details = useRef<HTMLDivElement>(null)
   const openMonth = (month: string) => onOpenEntries(filtersForMonth(month))
@@ -168,15 +172,22 @@ export function AnalysisPanel({
     <section id="panel-analysis" className="panel">
       <GlassTabs aria-label="グラフの種類" className="glass-tabs-full analysis-views"
         highlightClassName="dock-selection" value={view} onValueChange={onView} options={views} />
-      <header className="analysis-period">
+      {savings && !personal && (
+        <div className="ledger-view savings-source" role="group" aria-label="貯金額の表示">
+          <button type="button" aria-pressed={!showAccount} onClick={() => setShowAccount(false)}>収支の累計</button>
+          <button type="button" aria-pressed={showAccount} onClick={() => setShowAccount(true)}>共同口座</button>
+        </div>
+      )}
+      {(!account || joint.account) && <header className="analysis-period">
         {view === 'expense' && <button className="text-action" type="button" onClick={() => showSection('.trend-card')}>推移</button>}
+        {account && <button type="button" className="text-action" onClick={() => joint.onOpen({ type: 'config', previous: joint.account!.config })}>口座設定</button>}
         <MonthNavigation month={viewMonth} annual={annual} onMove={onMoveMonth} onToday={onToday} />
         {view === 'expense' && !personal && (
           <button className="text-action" type="button" onClick={() => showSection('#burden-card')}>負担比</button>
         )}
-      </header>
+      </header>}
 
-      {savings ? <SavingsChart rows={rows} onMonth={openMonth} /> : (
+      {account ? <JointAccountPanel {...joint} viewMonth={viewMonth} /> : savings ? <SavingsChart rows={rows} onMonth={openMonth} /> : (
         <div id="donut-area">
           {total ? <CategoryChart parts={parts} total={total} label={label} /> :
             <p className="chart-empty">この{annual ? '年' : '月'}の{label}はまだありません。</p>}
@@ -189,7 +200,7 @@ export function AnalysisPanel({
         </div>
       )}
 
-      <div className="analysis-scroll" ref={details} role="region" tabIndex={0}
+      {!account && <div className="analysis-scroll" ref={details} role="region" tabIndex={0}
         aria-label={savings ? '月別の貯金額と前月比' : 'カテゴリ別の' + label}>
         {savings ? <SavingsList rows={rows} onMonth={openMonth} /> : (
           <>
@@ -213,7 +224,7 @@ export function AnalysisPanel({
             {view === 'expense' && <TrendChart {...trend} />}
           </>
         )}
-      </div>
+      </div>}
     </section>
   )
 }

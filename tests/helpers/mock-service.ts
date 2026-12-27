@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react'
 
 import type { FirebaseService } from '@/lib/firebase-service'
+import { applyAccountChange } from '@/lib/joint-account'
 import { createDemoPersonalBackend } from '@/lib/personal-backend'
 import { applyRecurringChange } from '@/lib/recurring'
 import type {
@@ -164,7 +165,12 @@ export function createMockFirebaseService(options: {
         const origResolve = deferred.resolve
         const origReject = deferred.reject
         deferred.resolve = () => {
-          apply()
+          try {
+            apply()
+          } catch (err) {
+            reject(err)
+            return
+          }
           notify(name)
           origResolve()
           resolve()
@@ -235,6 +241,14 @@ export function createMockFirebaseService(options: {
             sub.active = false
             activeSubs.delete(sub)
           }
+        },
+        changeJointAccount(change) {
+          return runWriteOp('settings', 'jointAccount', () => {
+            if (currentUser?.uid !== uid) throw new Error('アカウントが変更されました。')
+            const settings = records.settings.get('main') ?? {}
+            const jointAccount = applyAccountChange(settings.jointAccount, change, '2026-12-06')
+            records.settings.set('main', { ...settings, jointAccount })
+          }, 'main', change)
         },
         changeRecurring(change) {
           return runWriteOp('settings', 'recurring', () => {
