@@ -1,3 +1,11 @@
+export function IconRepeat() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 12V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3m5 4v3a4 4 0 0 1-4 4H5m3 3-3-3 3-3" />
+    </svg>
+  )
+}
+
 export function IconSearch() {
   return (
     <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round">

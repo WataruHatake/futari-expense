@@ -1,7 +1,7 @@
 import { sortExpenses } from './backend'
 import { monthKeyOf, yen } from './format'
 import { burdenOf, isExpense } from './money'
-import type { Expense, ExpenseCategory, ExpenseWriteInput, PersonalEntry, PersonalInput, PersonId } from './types'
+import type { Expense, ExpenseCategory, ExpenseWriteInput, PersonalEntry, PersonalInput, PersonId, SharedLabel } from './types'
 
 /** A shared row in a personal ledger is a projection, never a second stored entry. */
 export type LedgerItem = Expense & { sharedTotal?: number }
@@ -14,15 +14,21 @@ export function personalLedger(
   entries: readonly PersonalEntry[],
   shared: readonly Expense[],
   member: PersonId,
+  labels?: Readonly<Record<string, SharedLabel>>,
 ): LedgerItem[] {
   const items: LedgerItem[] = entries.map(entry => ({ ...entry, payer: member }))
   for (const entry of shared) {
     const amount = burdenOf(entry)[member]
     if (amount <= 0) continue
+    const label = labels?.[entry.id]
+    // A reclassified or renamed payment should follow its updated shared description.
+    const own = label?.member === member && label.sourceTitle === entry.title &&
+      label.sourceCategory === entry.category && label.sourceKind === (entry.kind ?? 'expense') ? label : undefined
     items.push({
       ...entry,
       id: 'shared:' + entry.id,
-      category: entry.category.startsWith('custom_') ? 'shared:' + entry.category : entry.category,
+      category: own?.category ?? (entry.category.startsWith('custom_') ? 'shared:' + entry.category : entry.category),
+      title: own?.title ?? entry.title,
       amount,
       sharedTotal: entry.amount,
     })

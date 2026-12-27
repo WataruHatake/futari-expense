@@ -14,6 +14,8 @@ import {
 
 import { fmtDate, uid } from './format'
 import { createDemoPersonalBackend, createPersonalBackend } from './personal-backend'
+import { applyRecurringChange } from './recurring'
+import { saveRecurring } from './recurring-store'
 import type {
   AppBackend,
   BudgetPolicyInput,
@@ -136,6 +138,10 @@ export function createDemoBackend(now: Date = new Date()): AppBackend {
       return () => {
         handler = null
       }
+    },
+    async changeRecurring(change) {
+      data.settings.recurring = applyRecurringChange(data.settings.recurring, change)
+      emit()
     },
     addExpense(e: ExpenseWriteInput) {
       data.expenses.push({ ...e, id: uid(), ts: Date.now() })
@@ -309,6 +315,11 @@ export function createFirebaseBackend(
       unsubs.push(unsubSet)
 
       return teardown
+    },
+    async changeRecurring(change) {
+      return saveRecurring(setDocRef, change, () => {
+        if (currentUid() !== ownerUid) throw new Error('アカウントが変更されました。')
+      })
     },
     addExpense(e) {
       return addDoc(expCol, { ...e, ts: Date.now() })
