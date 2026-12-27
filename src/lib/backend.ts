@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
+  runTransaction,
   setDoc,
   updateDoc,
   type DocumentData,
@@ -13,6 +14,7 @@ import {
 } from 'firebase/firestore'
 
 import { fmtDate, uid } from './format'
+import { applyAccountChange, type AccountEntry } from './joint-account'
 import { createDemoPersonalBackend, createPersonalBackend } from './personal-backend'
 import { applyRecurringChange } from './recurring'
 import { saveRecurring } from './recurring-store'
@@ -63,6 +65,12 @@ export function sampleData(now: Date = new Date()): RawAppData {
   const rel = (days: number) => fmtDate(new Date(now.getTime() + days * 86400000))
   let seq = 0
   const ts = () => now.getTime() - seq++ * 60000
+  const deposits: Record<string, AccountEntry> = {}
+  for (let month = -5; month <= 0; month++) {
+    const lastDay = month === 0 ? now.getDate() : 28
+    deposits[uid()] = { date: d(month, Math.min(5, lastDay)), kind: 'wataru', amount: 30000, memo: '今月の積立' }
+    deposits[uid()] = { date: d(month, Math.min(10, lastDay)), kind: 'yuna', amount: 20000, memo: '今月の積立' }
+  }
   return {
     expenses: [
       { id: uid(), date: d(0, 2), category: 'groceries', amount: 1780, payer: 'wataru', memo: 'スーパー', ts: ts() },
@@ -105,7 +113,17 @@ export function sampleData(now: Date = new Date()): RawAppData {
       { id: uid(), date: rel(5), title: '友達とランチ', who: 'yuna', time: '12:30', memo: '' },
       { id: uid(), date: rel(9), title: '日帰りドライブ', who: 'both', time: '09:00', memo: 'レンタカー予約済み' },
     ],
-    settings: { budget: 80000, leftoverMode: 'carry', startMonth: d(-1, 1).slice(0, 7) },
+    settings: {
+      budget: 80000, leftoverMode: 'carry', startMonth: d(-1, 1).slice(0, 7),
+      jointAccount: {
+        config: { date: d(-5, 1), opening: 80000, goal: 1000000 },
+        entries: {
+          ...deposits,
+          [uid()]: { date: d(-3, 25), kind: 'yuna', amount: 40000, memo: 'ボーナスから' },
+          [uid()]: { date: d(-1, 20), kind: 'withdrawal', amount: 20000, memo: '旅行の予約金' },
+        },
+      },
+    },
   }
 }
 
@@ -138,6 +156,10 @@ export function createDemoBackend(now: Date = new Date()): AppBackend {
       return () => {
         handler = null
       }
+    },
+    async changeJointAccount(change) {
+      data.settings.jointAccount = applyAccountChange(data.settings.jointAccount, change, fmtDate(now))
+      emit()
     },
     async changeRecurring(change) {
       data.settings.recurring = applyRecurringChange(data.settings.recurring, change)
@@ -197,6 +219,10 @@ export function createFirebaseBackend(
   const expCol = collection(db, 'expenses')
   const planCol = collection(db, 'plans')
   const setDocRef = doc(db, 'settings', 'main')
+
+  function assertSession() {
+    if (currentUid() !== ownerUid) throw new Error('アカウントが変更されました。')
+  }
 
   function stripId<T>(snap: QueryDocumentSnapshot<DocumentData>): T {
     return { ...(snap.data() || {}), id: snap.id } as T
@@ -316,10 +342,18 @@ export function createFirebaseBackend(
 
       return teardown
     },
-    async changeRecurring(change) {
-      return saveRecurring(setDocRef, change, () => {
-        if (currentUid() !== ownerUid) throw new Error('アカウントが変更されました。')
+    async changeJointAccount(change) {
+      assertSession()
+      return runTransaction(db, async tx => {
+        assertSession()
+        const snapshot = await tx.get(setDocRef)
+        assertSession()
+        const jointAccount = applyAccountChange(snapshot.data()?.jointAccount, change, fmtDate(new Date()))
+        tx.set(setDocRef, { jointAccount }, { mergeFields: ['jointAccount'] })
       })
+    },
+    async changeRecurring(change) {
+      return saveRecurring(setDocRef, change, assertSession)
     },
     addExpense(e) {
       return addDoc(expCol, { ...e, ts: Date.now() })
