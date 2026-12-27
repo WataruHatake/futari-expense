@@ -3,10 +3,12 @@ import { useState } from 'react'
 import { CategoryManager, type CategoryProps } from '@/components/CategoryManager'
 import { CategoryIcon, IconLock, IconPair } from '@/components/Icons'
 import { GlassDialog, GlassDialogContent, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
+import { RecurringFields, scheduleFor } from '@/components/Recurring'
 import { inputCategories } from '@/lib/categories'
 import { PAYERS, SPLIT_MODES } from '@/lib/constants'
 import { currentMonthKey, parseWholeNumber, parseYen, todayStr, yen } from '@/lib/format'
 import { burdenOf } from '@/lib/money'
+import { scheduleError, validDate, type Frequency, type Schedule, type Upcoming } from '@/lib/recurring'
 import type { EntryKind, Expense, ExpenseWriteInput, PayerId, SplitMode } from '@/lib/types'
 
 interface ExpenseDialogProps extends CategoryProps {
@@ -19,7 +21,9 @@ interface ExpenseDialogProps extends CategoryProps {
   busy: boolean
   status: { text: string; kind: '' | 'pending' | 'error' }
   onClose: () => void
-  onSubmit: (data: ExpenseWriteInput, existingId: string | null) => void
+  fromRecurring?: boolean
+  series?: Upcoming
+  onSubmit: (data: ExpenseWriteInput, existingId: string | null, schedule?: Schedule) => void
   onDelete: (existingId: string) => void
   onValidationError: (message: string) => void
 }
@@ -29,6 +33,8 @@ export function ExpenseDialog({
   personal,
   presetDate,
   existing,
+  fromRecurring,
+  series,
   categories,
   onSaveCategory,
   viewMonth,
@@ -47,6 +53,10 @@ export function ExpenseDialog({
   const initialSingleLineTitle = initialRawTitle.replace(/[\r\n]+/g, ' ')
 
   const [date, setDate] = useState(existing?.date ?? presetDate ?? defaultDate)
+  const [frequency, setFrequency] = useState<Frequency | ''>(series?.rule.frequency ?? (fromRecurring ? 'monthly' : ''))
+  const [endDate, setEndDate] = useState(series?.rule.endDate ?? '')
+  const schedule = scheduleFor(frequency, date, endDate, series)
+  const today = todayStr(effectiveNow)
   const [title, setTitle] = useState(initialSingleLineTitle)
   const [managing, setManaging] = useState(false)
   const [kind, setKind] = useState<EntryKind>(existing?.kind ?? 'expense')
@@ -136,9 +146,17 @@ export function ExpenseDialog({
   const handleSave = () => {
     if (busy) return
     const amount = totalAmount
-    if (!date) {
+    if (!validDate(date)) {
       onValidationError('日付を入力してください。')
       return
+    }
+    if (series && date <= today) {
+      onValidationError('次回は明日以降の日付にしてください。')
+      return
+    }
+    if (schedule) {
+      const error = scheduleError(date, schedule)
+      if (error) return onValidationError(error)
     }
     if (amount == null) {
       onValidationError('金額は1円以上の整数で入力してください。')
@@ -187,7 +205,7 @@ export function ExpenseDialog({
         data.splitAmtYuna = ay
       }
     }
-    onSubmit(data, existing?.id ?? null)
+    onSubmit(data, existing?.id ?? null, schedule)
   }
 
   const handleDelete = () => {
@@ -231,7 +249,8 @@ export function ExpenseDialog({
       <GlassDialogContent key="expense" tint={0.95} className="entry-dialog">
         <GlassDialogTitle className="ledger-dialog-title">
           {personal ? <IconLock /> : <IconPair />}
-          {personal ? '自分だけの記録' : 'ふたりの記録'}{isEdit && 'を編集'}
+          {fromRecurring ? (personal ? '個人' : 'ふたり') + 'の定期収支' : (personal ? '自分だけの記録' : 'ふたりの記録')}
+          {isEdit && 'を編集'}
         </GlassDialogTitle>
         <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-0.5" id="sheet">
           <div className="static-options entry-kind" role="group" aria-label="収支の種類">
@@ -246,6 +265,8 @@ export function ExpenseDialog({
           {income && !personal && (
             <p className="sub">この収入は相手にも表示されます。自分だけの収入は「個人」で記録してください。</p>
           )}
+          {series && <p className="sub">次回以降の設定です。今日までの明細は変わりません。</p>}
+          {existing?.occurrence && <p className="sub">この回だけを変更します。次回以降は一覧の「定期」から変更できます。</p>}
           <div className="field expense-amount">
             <label htmlFor="f-amount">金額</label>
             <div className="amount-wrap">
@@ -263,15 +284,19 @@ export function ExpenseDialog({
             </div>
           </div>
 
-          <div className="field">
-            <label htmlFor="f-date">日付</label>
-            <input
-              type="date"
-              id="f-date"
-              disabled={busy}
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
+          <div className={!isEdit || series ? 'repeat-fields' : undefined}>
+            <div className="field">
+              <label htmlFor="f-date">{series ? '次回の開始日' : schedule ? '開始日' : '日付'}</label>
+              <input
+                type="date"
+                id="f-date"
+                disabled={busy}
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </div>
+            {(!isEdit || series) && <RecurringFields date={date} today={today} schedule={schedule}
+              required={!!fromRecurring} disabled={busy} onFrequency={setFrequency} onEnd={setEndDate} />}
           </div>
 
           <div className="field">
@@ -456,7 +481,9 @@ export function ExpenseDialog({
                 className={`dialog-action dialog-action-danger w-full${armedDelete ? ' armed' : ''}`}
                 onClick={handleDelete}
               >
-                {armedDelete ? '本当に削除しますか？ 再タップで削除' : 'この' + label + 'を削除'}
+              {series ? (armedDelete ? 'もう一度タップして終了' : '今後の繰り返しを終了')
+                : existing?.occurrence ? (armedDelete ? 'もう一度タップして削除' : 'この回だけ削除')
+                  : armedDelete ? '本当に削除しますか？ 再タップで削除' : 'この' + label + 'を削除'}
               </button>
             </div>
           )}
@@ -484,7 +511,7 @@ export function ExpenseDialog({
               className="dialog-action dialog-action-primary flex-1"
               onClick={handleSave}
             >
-              {personal ? '自分だけに保存' : 'ふたりに保存'}
+              {series ? '次回から変更' : existing?.occurrence ? 'この回だけ保存' : personal ? '自分だけに保存' : 'ふたりに保存'}
             </button>
           </div>
         </div>

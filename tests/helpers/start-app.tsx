@@ -20,6 +20,7 @@ export async function flush() {
 }
 
 export async function startTestApp(options: {
+  now?: () => Date
   records?: MockRecords
   user?: { uid: string; email?: string } | null
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null
@@ -40,7 +41,7 @@ export async function startTestApp(options: {
     <App
       service={mock.service}
       storage={storage}
-      now={() => new Date(FIXED_NOW.getTime())}
+      now={options.now ?? (() => new Date(FIXED_NOW.getTime()))}
       onReload={options.onReload}
       onConfirm={options.onConfirm}
       getLocationHref={() => options.href ?? 'https://example.test/futari-expense/'}

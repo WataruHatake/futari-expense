@@ -2,6 +2,7 @@ import { act } from '@testing-library/react'
 
 import type { FirebaseService } from '@/lib/firebase-service'
 import { createDemoPersonalBackend } from '@/lib/personal-backend'
+import { applyRecurringChange } from '@/lib/recurring'
 import type {
   AppBackend,
   AppUser,
@@ -234,6 +235,12 @@ export function createMockFirebaseService(options: {
             sub.active = false
             activeSubs.delete(sub)
           }
+        },
+        changeRecurring(change) {
+          return runWriteOp('settings', 'recurring', () => {
+            const settings = records.settings.get('main') ?? {}
+            records.settings.set('main', { ...settings, recurring: applyRecurringChange(settings.recurring, change) })
+          }, 'main', change)
         },
         addExpense(e: ExpenseWriteInput) {
           const id = `exp-${seq++}`

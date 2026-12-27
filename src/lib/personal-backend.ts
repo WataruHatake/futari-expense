@@ -4,6 +4,8 @@ import {
 } from 'firebase/firestore'
 
 import { uid } from './format'
+import { applyRecurringChange } from './recurring'
+import { saveRecurring } from './recurring-store'
 import type { PersonalBackend, PersonalData, PersonalEntry, PersonalProfile } from './types'
 
 export const PRIVATE_UNAVAILABLE = '本人限定の保存先を確認できません。個人の家計簿は開いていません。'
@@ -77,6 +79,13 @@ export function createPersonalBackend(db: Firestore, owner: string, currentUid: 
       assertOwner()
       await setDoc(profile, { expenseCategories: { [id]: change } }, { merge: true })
     },
+    async changeRecurring(change) {
+      const session = activeSession
+      return saveRecurring(profile, change, () => {
+        assertOwner()
+        if (session !== activeSession) throw new Error(PRIVATE_UNAVAILABLE)
+      })
+    },
     async addEntry(data) {
       assertOwner()
       await addDoc(entries, { ...data, ts: Date.now() })
@@ -110,6 +119,10 @@ export function createDemoPersonalBackend(entries: PersonalEntry[] = []): Person
     async saveCategory(id, change) {
       const categories = data.profile.expenseCategories ??= {}
       categories[id] = { ...categories[id], ...change }
+      emit()
+    },
+    async changeRecurring(change) {
+      data.profile.recurring = applyRecurringChange(data.profile.recurring, change)
       emit()
     },
     async addEntry(entry) {

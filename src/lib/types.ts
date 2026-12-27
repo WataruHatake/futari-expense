@@ -1,3 +1,5 @@
+import type { Occurrence, RecurringChange, RecurringRules } from './recurring'
+
 export type PersonId = 'wataru' | 'yuna'
 export type PayerId = PersonId | 'split'
 export type EntryKind = 'expense' | 'income'
@@ -25,6 +27,7 @@ export type PaletteId =
 
 export interface Expense {
   id: string
+  occurrence?: Occurrence
   date: string
   category: string
   /** Records written before income support are expenses. */
@@ -122,10 +125,21 @@ export interface ExpenseCategory extends CategoryRecord {
 }
 
 export type PersonalInput = Pick<ExpenseWriteInput, 'date' | 'title' | 'memo' | 'amount' | 'category'> & { kind: EntryKind }
-export type PersonalEntry = PersonalInput & { id: string; ts?: number }
+export type PersonalEntry = PersonalInput & { id: string; ts?: number; occurrence?: Occurrence }
+/** Personal labels for a matched shared payment. Its amount still comes from the shared ledger. */
+export interface SharedLabel {
+  member: PersonId
+  sourceTitle: string
+  sourceCategory: string
+  sourceKind: EntryKind
+  category: string
+  title?: string
+}
 export interface PersonalProfile {
   member?: PersonId
   expenseCategories?: SettingsDoc['expenseCategories']
+  recurring?: RecurringRules<PersonalInput>
+  sharedLabels?: Record<string, SharedLabel>
 }
 export interface PersonalData {
   entries: PersonalEntry[]
@@ -138,9 +152,11 @@ export interface PersonalBackend {
   addEntry: (data: PersonalInput) => Promise<unknown>
   updateEntry: (id: string, data: PersonalInput) => Promise<void>
   deleteEntry: (id: string) => Promise<void>
+  changeRecurring: (change: RecurringChange<PersonalInput>) => Promise<void>
 }
 
 export interface SettingsDoc extends SettingsPolicyRecord {
+  recurring?: RecurringRules<ExpenseWriteInput>
   expenseCategories?: Record<string, Partial<CategoryRecord>>
   startMonth?: string | null
   budgetHistory?: Record<string, SettingsPolicyRecord | null | undefined>
@@ -168,6 +184,7 @@ export interface AppUser {
 
 export interface AppBackend {
   readonly personal: PersonalBackend
+  changeRecurring: (change: RecurringChange<ExpenseWriteInput>) => Promise<void>
   start: (onData: (data: RawAppData) => void, onError?: (err: unknown, accessLost: boolean) => void) => () => void
   addExpense: (expense: ExpenseWriteInput) => Promise<unknown> | void
   updateExpense: (id: string, expense: ExpenseWriteInput) => Promise<unknown> | void

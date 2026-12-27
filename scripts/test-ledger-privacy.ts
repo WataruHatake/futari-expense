@@ -13,6 +13,8 @@ import {
   getFirestore, setDoc, setLogLevel, updateDoc,
 } from 'firebase/firestore'
 import { createPersonalBackend, PRIVATE_UNAVAILABLE } from '../src/lib/personal-backend'
+import { createFirebaseBackend } from '../src/lib/backend'
+import { recurringEntries, type RecurringRule } from '../src/lib/recurring'
 
 const projectId = 'demo-futari-privacy'
 const host = '127.0.0.1'
@@ -103,16 +105,49 @@ try {
   await initialized
   await store.saveMember('wataru')
   await store.saveCategory('custom_test', { name: 'private', icon: 'game' })
+  const rule: RecurringRule<typeof input> = { entry: input, frequency: 'monthly', endDate: null, revision: 1, ts: 1 }
+  const start = { type: 'start' as const, id: 'private', rule }
+  await store.changeRecurring(start)
+  const snapshot = (await getDocFromServer(doc(a, profile))).data()!
+  assert.equal(snapshot.member, 'wataru')
+  assert.equal(snapshot.expenseCategories.custom_test.name, 'private')
+  assert.deepEqual(snapshot.recurring.private.entry, input)
+  await denied(getDocFromServer(doc(b, profile)))
+  assert.equal((await getDocFromServer(doc(b, 'settings/main'))).data()?.recurring, undefined)
+  const occurrences = recurringEntries(snapshot.recurring, '2027-02-01')
+  assert.equal(occurrences.length, 3)
+  const once = { type: 'once' as const, occurrence: occurrences[0].occurrence, entry: null }
+  await store.changeRecurring(once)
+  await assert.rejects(store.changeRecurring(once), /開き直し/)
+  assert.equal(recurringEntries((await getDocFromServer(doc(a, profile))).data()?.recurring, '2027-02-01').length, 2)
+  const backend = createFirebaseBackend(a, { requireServerRead: () => true, onServerReadConfirmed() {} }, 'alpha', () => user)
+  const shared = { ...rule, entry: { ...input, title: 'shared', payer: 'split', splitMode: 'equal' as const,
+    splitAmtWataru: null, splitAmtYuna: null, splitPctWataru: null } }
+  await Promise.all([
+    backend.changeRecurring({ type: 'start', id: 'one', rule: shared }),
+    backend.changeRecurring({ type: 'start', id: 'two', rule: shared }),
+    backend.saveSettings('2026-12', { budget: 2000, leftoverMode: 'save', ratio: { wataru: 1, yuna: 1 } }),
+  ])
+  const settings = (await getDocFromServer(doc(b, 'settings/main'))).data()!
+  assert.deepEqual(Object.keys(settings.recurring).sort(), ['one', 'two'])
+  assert.equal(settings.budgetHistory['2026-12'].budget, 2000)
+  assert.equal(settings.recurring.one.entry.title, 'shared')
+  await backend.changeRecurring({ type: 'future', id: 'one', revision: 1, through: '2026-11-30', replacement: null })
+  assert.deepEqual(Object.keys((await getDocFromServer(doc(b, 'settings/main'))).data()!.recurring), ['two'])
+  console.log('PASS Private and shared schedules isolated, concurrent changes retained, stale exceptions rejected')
   await store.addEntry(input)
   const id = await synced
   await store.updateEntry(id, { ...input, amount: 110 })
   assert.equal((await getDocFromServer(doc(a, 'personalLedgers/alpha/entries', id))).data()?.amount, 110)
   assert.equal((await getDocsFromServer(collection(b, 'personalLedgers/beta/entries'))).size, 0)
   user = 'beta'
+  await assert.rejects(backend.changeRecurring({ type: 'start', id: 'three', rule: shared }))
+  await assert.rejects(store.changeRecurring(start))
   await assert.rejects(store.deleteEntry(id))
   user = 'alpha'
   await store.deleteEntry(id)
   stop()
+  await assert.rejects(store.changeRecurring(start))
   await assert.rejects(store.addEntry(input))
   console.log('PASS Live personal backend, account switch and closed session')
   await loadRules("rules_version = '2'; service cloud.firestore { match /databases/{db}/documents/{path=**} { allow read, write: if request.auth != null; } }")

@@ -8,7 +8,7 @@ import { cashflow, entriesByDate, signedYen, type LedgerItem } from '@/lib/ledge
 import { isExpense, splitLabel } from '@/lib/money'
 import type { Expense, ExpenseCategory, PayerId } from '@/lib/types'
 
-import { CategoryIcon, IconCalendar, IconChevronRight, IconReceipt, IconSearch } from './Icons'
+import { CategoryIcon, IconCalendar, IconChevronRight, IconReceipt, IconRepeat, IconSearch } from './Icons'
 import { LedgerCalendar, type CalendarDisplay } from './LedgerCalendar'
 import { CalendarFooter } from './MonthCalendar'
 import { CashflowSummary } from './LedgerScope'
@@ -31,6 +31,7 @@ interface ExpensesPanelProps {
   onSelectDay: (day: string) => void
   onChangeCalendar: (value: boolean) => void
   onSelectExpense: (expense: Expense) => void
+  onOpenRecurring: () => void
 }
 
 function EntryRow({ entry, categories, personal, onSelectExpense, statement }: {
@@ -56,6 +57,7 @@ function EntryRow({ entry, categories, personal, onSelectExpense, statement }: {
       )}
       <span className="row-main">
         <span className="row-title">
+          {entry.occurrence && <span className="repeat-mark"><IconRepeat /><span className="sr-only">定期収支　</span></span>}
           {statement ? c.name : title}
           {statement && details && <span className="statement-note">（{details}）</span>}
         </span>
@@ -168,11 +170,14 @@ export function ExpensesPanel(props: ExpensesPanelProps) {
         />
       ) : (
         <>
-          <div className="history-heading">
+          <div className="history-heading ledger-actions">
             <div className="ledger-view" role="group" aria-label="家計簿の表示">
               <button type="button" aria-pressed="true" onClick={() => onChangeCalendar(false)}><IconReceipt />一覧</button>
               <button type="button" aria-pressed="false" onClick={() => onChangeCalendar(true)}><IconCalendar />カレンダー</button>
             </div>
+            <button type="button" className="text-action" aria-label="定期収支" onClick={props.onOpenRecurring}>
+              <IconRepeat />定期
+            </button>
             <button type="button" className="text-action" onClick={search}>
               <IconSearch />検索
             </button>
