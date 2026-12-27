@@ -31,6 +31,7 @@ export function filtersForPeriod(period: string, kind?: EntryKind, category = ''
 function normalize(value: string) {
   return value.normalize('NFKC').toLowerCase()
     .replace(/[ァ-ヶ]/g, char => String.fromCharCode(char.charCodeAt(0) - 0x60))
+    .replaceAll('さぷすく', 'さぶすく')
 }
 
 export function filterExpenses(

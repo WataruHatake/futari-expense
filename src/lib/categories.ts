@@ -45,12 +45,14 @@ export function readCategories(records?: SettingsDoc['expenseCategories']): Expe
 // Keep the original ID when an existing custom category now has a built-in namesake.
 // Editing older entries must never silently reclassify them.
 export function inputCategories(
-  categories: readonly ExpenseCategory[], kind: EntryKind, personal: boolean, existingId?: string,
+  categories: readonly ExpenseCategory[], kind: EntryKind, personal: boolean, existingId?: string, recurring = false,
 ) {
   const priority = kind === 'income'
     ? personal ? ['salary', 'bonus', 'sidejob', 'refund'] : ['refund', 'incomeOther']
     : personal ? ['groceries', 'dining', 'cafe', 'starbucks', 'daily', 'clothing', 'transport', 'car']
       : ['food', 'cafe', 'transport', 'play', 'shopping', 'travel', 'hotel', 'starbucks']
+  // The last slot can be replaced by the entry's current category when editing.
+  if (recurring && kind === 'expense') priority.splice(4, 0, 'subscription', 'aiSubscription')
   const options = categories.filter(c => (c.kind ?? 'expense') === kind && (!c.archived || c.id === existingId))
   const ordered = [
     ...priority.flatMap(id => options.filter(c => c.id === id)),

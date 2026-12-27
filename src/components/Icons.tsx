@@ -138,6 +138,13 @@ const categoryShapes = {
   medical: <path d="M8 5V3h8v2M4 6h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm5 7.5h6m-3-3v6" />,
   beauty: <path d="M4 21h8V11H4zM5.5 11V5l5-3v9m-6 4h7M16 7l1.5-4L19 7l3 1-3 1-1.5 4L16 9l-3-1z" />,
   subscription: <path d="M21 10A9 9 0 0 0 5 6L3 9M3 4v5h5M3 14a9 9 0 0 0 16 4l2-3m0 5v-5h-5M10 9l5 3-5 3z" />,
+  aiSubscription: (
+    <>
+      <path d="M12.5 2.5A9.5 9.5 0 1 0 21 15M17 15h4.5v4.5" />
+      <path d="M11.5 6.5C12.2 10.7 13.3 11.8 17.5 12.5 13.3 13.2 12.2 14.3 11.5 18.5 10.8 14.3 9.7 13.2 5.5 12.5 9.7 11.8 10.8 10.7 11.5 6.5Z" fill="currentColor" strokeWidth="1.2" />
+      <path d="M19 2.5v5M16.5 5h5" />
+    </>
+  ),
   pet: <path d="M12 11c-2 0-6 4-6 7s3 3 6 2c3 1 6 1 6-2s-4-7-6-7ZM5 10a1.5 2 0 1 1-3 0 1.5 2 0 1 1 3 0ZM10 6a1.5 2 0 1 1-3 0 1.5 2 0 1 1 3 0Zm7 0a1.5 2 0 1 1-3 0 1.5 2 0 1 1 3 0Zm5 4a1.5 2 0 1 1-3 0 1.5 2 0 1 1 3 0Z" />,
   hobby: <path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm13 6a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z" />,
   salary: <path d="M3 7h18v14H3a1 1 0 0 1-1-1V6q0-2 2-2l13-2v5M8.5 10l3 4 3-4m-6 4h6m-6 2.5h6m-3-2.5v5" />,
@@ -145,6 +152,57 @@ const categoryShapes = {
   sidejob: <path d="M8 7V4h8v3M2 7h20v13H2zM2 11l10 3 10-3M12 12v4" />,
   refund: <path d="M4 10a8.5 8.5 0 1 1 .4 6M3 4v6h6m1-1 3 4 3-4m-6 4h6m-3 0v4" />,
   incomeOther: <path d="M3 14v6h18v-6M12 2v13m-5-5 5 5 5-5" />,
+  allowance: (
+    <>
+      <path d="M5 17a7 7 0 0 1 5-12h3l4-2v4q2 1 2.5 3.5H22v5h-2.8a8 8 0 0 1-2.2 2.2V21h-3v-2H9v2H6v-3.2L5 17ZM3 12q-2-1-1-3M8.5 8.5H12" />
+      <circle cx="16" cy="11.5" r="1.1" fill="currentColor" stroke="none" />
+    </>
+  ),
+  resale: <path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5V13" />,
+  investment: <path d="m2.5 14 6.5-6.5 4.5 4.5L21 4.5M15 4.5h6v6M5 20v-3m5 3v-7m5 7v-4m5 4v-7" />,
+  dividend: (
+    <>
+      <ellipse cx="12" cy="13.5" rx="8" ry="3" />
+      <path d="M4 13.5v4.6a8 3 0 0 0 16 0v-4.6M12 10.5V8C12 4 15 2 19 2c0 4-3 6-7 6ZM12 9C8 9 5 7 5 4c4 0 7 1.5 7 5Z" />
+    </>
+  ),
+  interest: (
+    <>
+      <path d="M5 20 19 4" />
+      <circle cx="7" cy="7" r="3.25" />
+      <circle cx="17" cy="17" r="3.25" />
+    </>
+  ),
+  points: (
+    <>
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M9.5 17V7h3.25a3.25 3.25 0 0 1 0 6.5H9.5" strokeWidth="2.2" />
+    </>
+  ),
+  reimbursement: <path d="M4 3h12v8M4 3v18l3-2 3 2 3-2M8 7h4m-4 4h2m2 4.5 3.5 3.5L22 12.5" />,
+  benefit: (
+    <>
+      <circle cx="13" cy="6.5" r="4" />
+      <path d="M2 12h3v8H2m3-6 3-1h4a2 2 0 0 1 0 4h-2m2 0h2l5-3a1.85 1.85 0 0 1 2 3l-7 4.5L5 19" />
+    </>
+  ),
+  remittance: <path d="M2 10.5 22 2l-7 20-4.5-8-8.5-3.5ZM10.5 14 22 2M6 16l-3.5 3.5m6-1L6 21" />,
+  celebration: <path d="M5 9h14a2 2 0 0 1 2 2v9H3v-9a2 2 0 0 1 2-2ZM2 20h20M3 13q3 4 6 0 3 4 6 0 3 4 6 0M7.5 9V5M12 9V3m4.5 6V5" />,
+  newYear: (
+    <>
+      <rect x="5" y="2" width="14" height="20" rx="2" />
+      <path d="M5 12h3m8 0h3m-7 0c-5 0-5.5-4-3-4 2 0 3 4 3 4Zm0 0c5 0 5.5-4 3-4-2 0-3 4-3 4Zm0 0-3 4m3-4 3 4" strokeWidth="1.65" />
+    </>
+  ),
+  sales: <path d="m3 9 2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM9 9l1-6m5 6-1-6M5 12v9h14v-9m-9 9v-6h4v6" />,
+  adRevenue: <path d="M4.5 8H9l9-5v16l-9-5H4.5A2.5 2.5 0 0 1 2 11.5v-1A2.5 2.5 0 0 1 4.5 8ZM9 8v6m-4 0 2 7h4l-2-7m12-5q2 2 0 4" />,
+  videoRevenue: (
+    <>
+      <rect x="2" y="3.5" width="20" height="14.5" rx="3" />
+      <path d="m10 7.5 5.5 3.25L10 14V7.5ZM8 21.5h8" />
+    </>
+  ),
+  rentalIncome: <path d="M13 14a6 6 0 1 0-3-3L2.5 18.5V22H7v-3h3v-2.5L13 14ZM17 7h.1" />,
   food: <path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18M19 3c-3 1-5 5-5 10h5m0-10v18" />,
   cafe: <path d="M3 7h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 8h1.5a3 3 0 0 1 0 6H17M3 21h15M7 2v2m5-2v2" />,
   transport: (
