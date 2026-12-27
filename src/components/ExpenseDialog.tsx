@@ -64,7 +64,8 @@ export function ExpenseDialog({
   const [expanded, setExpanded] = useState(false)
   const income = kind === 'income'
   const label = income ? '収入' : '支出'
-  const available = (type: EntryKind) => inputCategories(categories, type, personal, existing?.category)
+  const available = (type: EntryKind) =>
+    inputCategories(categories, type, personal, existing?.category, !!schedule || !!existing?.occurrence)
   const choices = available(kind)
   const [category, setCategory] = useState(existing?.category ?? choices[0]?.id ?? '')
   const visibleChoices = expanded ? choices : choices.slice(0, 8)
@@ -232,18 +233,14 @@ export function ExpenseDialog({
       {managing ? (
         <GlassDialogContent key="categories" initialFocus="content" tint={0.95} className="entry-dialog">
           <GlassDialogTitle>{personal ? '個人' : 'ふたり'}の{label}カテゴリ</GlassDialogTitle>
-          <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-0.5" id="sheet">
-            <CategoryManager
-              personal={personal}
-              entryKind={kind}
-              categories={categories}
-              onSaveCategory={onSaveCategory}
-              onAdded={id => { setCategory(id); setManaging(false) }}
-            />
-          </div>
-          <button type="button" className="dialog-action dialog-action-quiet" onClick={() => setManaging(false)}>
-            {label}の入力に戻る
-          </button>
+          <CategoryManager
+            personal={personal}
+            entryKind={kind}
+            categories={categories}
+            onSaveCategory={onSaveCategory}
+            onAdded={id => { setCategory(id); setManaging(false) }}
+            onReturn={() => setManaging(false)}
+          />
         </GlassDialogContent>
       ) : (
       <GlassDialogContent key="expense" tint={0.95} className="entry-dialog">
@@ -330,7 +327,7 @@ export function ExpenseDialog({
                   data-pick={c.id}
                   onClick={() => setCategory(c.id)}
                 >
-                  <CategoryIcon id={c.id} icon={c.icon} />
+                  <span style={{ color: c.color }}><CategoryIcon id={c.id} icon={c.icon} /></span>
                   {c.name}{c.archived && '（削除済み）'}
                 </button>
               ))}
