@@ -6,7 +6,7 @@ import { amountInYen, dateLabel, monthKeyOf, monthLabel, yen } from '@/lib/forma
 import { JP_HOLIDAYS } from '@/lib/holidays-jp'
 import { cashflow, entriesByDate, signedYen, type LedgerItem } from '@/lib/ledger'
 import { isExpense, splitLabel } from '@/lib/money'
-import type { Expense, ExpenseCategory, PayerId } from '@/lib/types'
+import type { ExpenseCategory, PayerId } from '@/lib/types'
 
 import { CategoryIcon, IconCalendar, IconChevronRight, IconReceipt, IconRepeat, IconSearch } from './Icons'
 import { LedgerCalendar, type CalendarDisplay } from './LedgerCalendar'
@@ -30,7 +30,7 @@ interface ExpensesPanelProps {
   onChangeFilters: (filters: ExpenseFilters | null) => void
   onSelectDay: (day: string) => void
   onChangeCalendar: (value: boolean) => void
-  onSelectExpense: (expense: Expense) => void
+  onSelectExpense: (expense: LedgerItem) => void
   onOpenRecurring: () => void
 }
 
@@ -75,9 +75,7 @@ function EntryRow({ entry, categories, personal, onSelectExpense, statement }: {
       </span>
     </>
   )
-  return reflected ? (
-    <div className={className + ' reflected-entry'} data-expense={entry.id}>{contents}</div>
-  ) : (
+  return (
     <button type="button" className={className} data-expense={entry.id} onClick={() => onSelectExpense(entry)}>
       {contents}{!statement && <IconChevronRight />}
     </button>

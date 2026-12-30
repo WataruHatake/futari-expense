@@ -35,13 +35,15 @@ export function usePersonalLedger(backend: PersonalBackend | null) {
   }
 }
 
-export function LedgerSwitch({ scope, onChange }: { scope: LedgerScope; onChange: (next: LedgerScope) => void }) {
+export function LedgerSwitch({ scope, onChange, label = '家計簿の切り替え', disabled }: {
+  scope: LedgerScope; onChange: (next: LedgerScope) => void; label?: string; disabled?: boolean
+}) {
   return (
-    <div className="ledger-switch" role="group" aria-label="家計簿の切り替え">
-      <button type="button" aria-pressed={scope === 'shared'} onClick={() => onChange('shared')}>
+    <div className="ledger-switch" role="group" aria-label={label}>
+      <button type="button" disabled={disabled} aria-pressed={scope === 'shared'} onClick={() => onChange('shared')}>
         <IconPair />ふたり
       </button>
-      <button type="button" aria-pressed={scope === 'personal'} onClick={() => onChange('personal')}>
+      <button type="button" disabled={disabled} aria-pressed={scope === 'personal'} onClick={() => onChange('personal')}>
         <IconLock />個人
       </button>
     </div>

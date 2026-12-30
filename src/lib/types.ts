@@ -1,3 +1,4 @@
+import type { LedgerMove } from './entry-move'
 import type { AccountChange, JointAccount } from './joint-account'
 import type { Occurrence, RecurringChange, RecurringRules } from './recurring'
 
@@ -150,6 +151,7 @@ export interface PersonalBackend {
   start: (onData: (data: PersonalData) => void, onError: (error: unknown) => void) => () => void
   saveMember: (member: PersonId) => Promise<void>
   saveCategory: (id: string, change: Partial<CategoryRecord>) => Promise<void>
+  moveEntry: (move: LedgerMove) => Promise<void>
   addEntry: (data: PersonalInput) => Promise<unknown>
   updateEntry: (id: string, data: PersonalInput) => Promise<void>
   deleteEntry: (id: string) => Promise<void>

@@ -1,19 +1,25 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { CategoryManager, type CategoryProps } from '@/components/CategoryManager'
-import { CategoryIcon, IconLock, IconPair } from '@/components/Icons'
+import { CategoryIcon } from '@/components/Icons'
+import { LedgerSwitch } from '@/components/LedgerScope'
 import { GlassDialog, GlassDialogContent, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
 import { RecurringFields, scheduleFor } from '@/components/Recurring'
-import { inputCategories } from '@/lib/categories'
+import { categoryNameKey, inputCategories } from '@/lib/categories'
 import { PAYERS, SPLIT_MODES } from '@/lib/constants'
 import { currentMonthKey, parseWholeNumber, parseYen, todayStr, yen } from '@/lib/format'
 import { burdenOf } from '@/lib/money'
 import { scheduleError, validDate, type Frequency, type Schedule, type Upcoming } from '@/lib/recurring'
-import type { EntryKind, Expense, ExpenseWriteInput, PayerId, SplitMode } from '@/lib/types'
+import type { EntryKind, Expense, ExpenseWriteInput, LedgerScope, PayerId, PersonId, SplitMode } from '@/lib/types'
 
 interface ExpenseDialogProps extends CategoryProps {
   open: boolean
-  personal: boolean
+  source: LedgerScope
+  destination: LedgerScope
+  reflected: boolean
+  member?: PersonId
+  setup: ReactNode
+  onDestination: (destination: LedgerScope) => void
   presetDate?: string
   existing: Expense | null
   viewMonth: string
@@ -23,14 +29,19 @@ interface ExpenseDialogProps extends CategoryProps {
   onClose: () => void
   fromRecurring?: boolean
   series?: Upcoming
-  onSubmit: (data: ExpenseWriteInput, existingId: string | null, schedule?: Schedule) => void
+  onSubmit: (data: ExpenseWriteInput, schedule?: Schedule) => void
   onDelete: (existingId: string) => void
   onValidationError: (message: string) => void
 }
 
 export function ExpenseDialog({
   open,
-  personal,
+  source,
+  destination,
+  reflected,
+  member,
+  setup,
+  onDestination,
   presetDate,
   existing,
   fromRecurring,
@@ -48,6 +59,12 @@ export function ExpenseDialog({
 }: ExpenseDialogProps) {
   const effectiveNow = now ?? new Date()
   const isEdit = !!existing
+  const personal = destination === 'personal'
+  const changed = destination !== source
+  const moving = isEdit && changed
+  const destinationName = personal ? '個人' : 'ふたり'
+  const moveNote = series ? '次回から全額を個人に移します。'
+    : existing?.occurrence ? 'この回の全額を個人に移します。' : '全額を個人に移し、共有をやめます。'
   const defaultDate = viewMonth === currentMonthKey(effectiveNow) ? todayStr(effectiveNow) : `${viewMonth}-01`
   const initialRawTitle = existing ? existing.title : ''
   const initialSingleLineTitle = initialRawTitle.replace(/[\r\n]+/g, ' ')
@@ -56,6 +73,8 @@ export function ExpenseDialog({
   const [frequency, setFrequency] = useState<Frequency | ''>(series?.rule.frequency ?? (fromRecurring ? 'monthly' : ''))
   const [endDate, setEndDate] = useState(series?.rule.endDate ?? '')
   const schedule = scheduleFor(frequency, date, endDate, series)
+  // A move or private recurring write needs the verified subscription until the transaction finishes.
+  const keepOpen = busy && (moving || (personal && !!(schedule || existing?.occurrence)))
   const today = todayStr(effectiveNow)
   const [title, setTitle] = useState(initialSingleLineTitle)
   const [managing, setManaging] = useState(false)
@@ -65,23 +84,37 @@ export function ExpenseDialog({
   const income = kind === 'income'
   const label = income ? '収入' : '支出'
   const available = (type: EntryKind) =>
-    inputCategories(categories, type, personal, existing?.category, !!schedule || !!existing?.occurrence)
+    inputCategories(categories, type, personal, changed ? undefined : existing?.category, !!schedule || !!existing?.occurrence)
   const choices = available(kind)
-  const [category, setCategory] = useState(existing?.category ?? choices[0]?.id ?? '')
+  // IDs are local to each ledger. Match by name across ledgers, and keep the original selection on a round trip.
+  const [selection, setSelection] = useState<{ scope: LedgerScope; id: string; name?: string }>(
+    { scope: source, id: existing?.category ?? choices[0]?.id ?? '' },
+  )
+  const setCategory = (id: string) => setSelection({ scope: destination, id })
+  const chosen = selection.scope === destination ? choices.find(c => c.id === selection.id)
+    : choices.find(c => categoryNameKey(c.name) === selection.name)
+  const category = chosen?.id ?? (selection.scope === destination ? selection.id : '')
+  const changeDestination = (next: LedgerScope) => {
+    if (busy || next === destination) return
+    if (chosen && selection.scope === destination) setSelection({ ...selection, name: categoryNameKey(chosen.name) })
+    setArmedDelete(false)
+    setManaging(false)
+    setExpanded(false)
+    onDestination(next)
+  }
   const visibleChoices = expanded ? choices : choices.slice(0, 8)
-  const chosen = choices.find(c => c.id === category)
   if (!expanded && chosen && !visibleChoices.includes(chosen)) visibleChoices[7] = chosen
   const changeKind = (next: EntryKind) => {
     if (kind === next) return
     setKind(next)
     setExpanded(false)
-    setCategory((existing?.kind ?? 'expense') === next && existing ? existing.category : available(next)[0]?.id ?? '')
+    setCategory(!changed && (existing?.kind ?? 'expense') === next && existing ? existing.category : available(next)[0]?.id ?? '')
     setArmedDelete(false)
     onValidationError('')
   }
   const [amountText, setAmountText] = useState(existing?.amount ? String(existing.amount) : '')
   const [payer, setPayer] = useState<PayerId>(
-    existing?.payer === 'yuna' || existing?.payer === 'split' ? existing.payer : 'wataru',
+    existing?.payer === 'yuna' || existing?.payer === 'split' ? existing.payer : !existing && member ? member : 'wataru',
   )
   const [splitMode, setSplitMode] = useState<SplitMode>(
     existing?.splitMode === 'percent' || existing?.splitMode === 'amount' ? existing.splitMode : 'equal',
@@ -145,7 +178,7 @@ export function ExpenseDialog({
   }
 
   const handleSave = () => {
-    if (busy) return
+    if (busy || setup) return
     const amount = totalAmount
     if (!validDate(date)) {
       onValidationError('日付を入力してください。')
@@ -163,7 +196,8 @@ export function ExpenseDialog({
       onValidationError('金額は1円以上の整数で入力してください。')
       return
     }
-    if (!chosen && !(category && category === existing?.category && kind === (existing.kind ?? 'expense'))) {
+    const unchangedCategory = !changed && category && category === existing?.category && kind === (existing.kind ?? 'expense')
+    if (!chosen && !unchangedCategory) {
       onValidationError('カテゴリを選んでください。')
       return
     }
@@ -206,11 +240,11 @@ export function ExpenseDialog({
         data.splitAmtYuna = ay
       }
     }
-    onSubmit(data, existing?.id ?? null, schedule)
+    onSubmit(data, schedule)
   }
 
   const handleDelete = () => {
-    if (!existing || busy) return
+    if (!existing || moving || busy) return
     if (!armedDelete) {
       setArmedDelete(true)
       return
@@ -230,7 +264,7 @@ export function ExpenseDialog({
         else onClose()
       }}
     >
-      {managing ? (
+      {managing && !setup ? (
         <GlassDialogContent key="categories" initialFocus="content" tint={0.95} className="entry-dialog">
           <GlassDialogTitle>{personal ? '個人' : 'ふたり'}の{label}カテゴリ</GlassDialogTitle>
           <CategoryManager
@@ -244,12 +278,14 @@ export function ExpenseDialog({
         </GlassDialogContent>
       ) : (
       <GlassDialogContent key="expense" tint={0.95} className="entry-dialog">
-        <GlassDialogTitle className="ledger-dialog-title">
-          {personal ? <IconLock /> : <IconPair />}
-          {fromRecurring ? (personal ? '個人' : 'ふたり') + 'の定期収支' : (personal ? '自分だけの記録' : 'ふたりの記録')}
-          {isEdit && 'を編集'}
-        </GlassDialogTitle>
+        <div className="entry-heading">
+          <GlassDialogTitle>
+            {fromRecurring ? '定期収支' : '記録'}を{isEdit ? '編集' : '追加'}
+          </GlassDialogTitle>
+          <LedgerSwitch label="保存先" scope={destination} onChange={changeDestination} disabled={busy} />
+        </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-0.5" id="sheet">
+          {setup ?? <>
           <div className="static-options entry-kind" role="group" aria-label="収支の種類">
             {(['expense', 'income'] as const).map(value => (
               <label key={value}>
@@ -259,7 +295,8 @@ export function ExpenseDialog({
               </label>
             ))}
           </div>
-          {income && !personal && (
+          {reflected && !personal && <p className="sub">「ふたり」の元の明細を編集します。金額はふたりの合計です。</p>}
+          {income && !personal && !changed && !reflected && (
             <p className="sub">この収入は相手にも表示されます。自分だけの収入は「個人」で記録してください。</p>
           )}
           {series && <p className="sub">次回以降の設定です。今日までの明細は変わりません。</p>}
@@ -314,6 +351,8 @@ export function ExpenseDialog({
               <span>カテゴリ</span>
               <button type="button" disabled={busy} onClick={() => setManaging(true)}>追加・編集</button>
             </div>
+            {selection.scope !== destination && !chosen && choices.length > 0 &&
+              <p className="sub" role="status">保存先に同じカテゴリがないため、選び直してください。</p>}
             {choices.length === 0 && <p className="sub">「追加・編集」からカテゴリを追加または復元してください。</p>}
             <div className="pick-grid" id="f-cats">
               {visibleChoices.map((c) => (
@@ -468,7 +507,7 @@ export function ExpenseDialog({
             />
           </div>
 
-          {isEdit && (
+          {isEdit && !moving && (
             <div className="mt-2.5">
               <button
                 type="button"
@@ -484,8 +523,14 @@ export function ExpenseDialog({
               </button>
             </div>
           )}
+          </>}
         </div>
         <div className="entry-footer">
+          {changed && !setup && (moving || !personal) && (
+            <p className="destination-note" role="status">
+              {personal ? moveNote : 'タイトルやメモも相手に共有されます。'}
+            </p>
+          )}
           <p className={errorClass} id="f-error" role="status">
             {status.text}
           </p>
@@ -497,18 +542,20 @@ export function ExpenseDialog({
               data-glass-pick=""
               className="dialog-action dialog-action-quiet flex-1"
               onClick={onClose}
+              disabled={keepOpen}
             >
-              {busy ? '閉じる（送信は継続）' : 'キャンセル'}
+              {busy && !keepOpen ? '閉じる（送信は継続）' : 'キャンセル'}
             </button>
             <button
               type="button"
               id="f-save"
               data-glass-pick=""
-              disabled={busy}
+              disabled={busy || !!setup}
               className="dialog-action dialog-action-primary flex-1"
               onClick={handleSave}
             >
-              {series ? '次回から変更' : existing?.occurrence ? 'この回だけ保存' : personal ? '自分だけに保存' : 'ふたりに保存'}
+              {moving ? destinationName + 'に移動'
+                : series ? '次回から変更' : existing?.occurrence ? 'この回だけ保存' : personal ? '自分だけに保存' : 'ふたりに保存'}
             </button>
           </div>
         </div>

@@ -1,12 +1,13 @@
 import {
-  addDoc, collection, deleteDoc, doc, getDocFromServer, onSnapshot, setDoc, updateDoc,
+  addDoc, collection, deleteDoc, doc, getDocFromServer, onSnapshot, runTransaction, setDoc, updateDoc,
   type Firestore, type Unsubscribe,
 } from 'firebase/firestore'
 
+import { planMove, type LedgerMove } from './entry-move'
 import { uid } from './format'
 import { applyRecurringChange } from './recurring'
 import { saveRecurring } from './recurring-store'
-import type { PersonalBackend, PersonalData, PersonalEntry, PersonalProfile } from './types'
+import type { PersonalBackend, PersonalData, PersonalEntry, PersonalProfile, RawExpense } from './types'
 
 export const PRIVATE_UNAVAILABLE = '本人限定の保存先を確認できません。個人の家計簿は開いていません。'
 
@@ -19,6 +20,15 @@ export function createPersonalBackend(db: Firestore, owner: string, currentUid: 
 
   function assertOwner() {
     if (!activeSession || currentUid() !== owner) throw new Error(PRIVATE_UNAVAILABLE)
+  }
+
+  function sessionGuard() {
+    const session = activeSession
+    assertOwner()
+    return () => {
+      assertOwner()
+      if (session !== activeSession) throw new Error(PRIVATE_UNAVAILABLE)
+    }
   }
 
   return {
@@ -80,10 +90,29 @@ export function createPersonalBackend(db: Firestore, owner: string, currentUid: 
       await setDoc(profile, { expenseCategories: { [id]: change } }, { merge: true })
     },
     async changeRecurring(change) {
-      const session = activeSession
-      return saveRecurring(profile, change, () => {
-        assertOwner()
-        if (session !== activeSession) throw new Error(PRIVATE_UNAVAILABLE)
+      return saveRecurring(profile, change, sessionGuard())
+    },
+    async moveEntry(move) {
+      const check = sessionGuard()
+      const shared = collection(db, 'expenses')
+      const settings = doc(db, 'settings', 'main')
+      const { previous, from, future } = move
+      const source = future || previous.occurrence ? null : doc(from === 'shared' ? shared : entries, previous.id)
+      // Generate a fresh ID so that old references and private labels cannot attach to another record.
+      const target = doc(from === 'shared' ? entries : shared)
+      return runTransaction(db, async tx => {
+        check()
+        const original = source && (await tx.get(source)).data()
+        const sharedRules = future || (!source && from === 'shared') ? (await tx.get(settings)).data()?.recurring : undefined
+        const personalRules = future || (!source && from === 'personal') ? (await tx.get(profile)).data()?.recurring : undefined
+        check()
+        const changes = planMove(move, original ? { ...original, id: previous.id } as RawExpense | PersonalEntry : undefined,
+          sharedRules, personalRules)
+        if (source) tx.delete(source)
+        if (changes.sharedRules) tx.set(settings, { recurring: changes.sharedRules }, { mergeFields: ['recurring'] })
+        if (changes.personalRules) tx.set(profile, { recurring: changes.personalRules }, { mergeFields: ['recurring'] })
+        if (changes.sharedEntry) tx.set(target, changes.sharedEntry)
+        if (changes.personalEntry) tx.set(target, changes.personalEntry)
       })
     },
     async addEntry(data) {
@@ -101,8 +130,10 @@ export function createPersonalBackend(db: Firestore, owner: string, currentUid: 
   }
 }
 
-// The demo and test backends have no reference to the shared store or web storage.
-export function createDemoPersonalBackend(entries: PersonalEntry[] = []): PersonalBackend {
+// Only an explicit move can change both ledgers.
+export function createDemoPersonalBackend(
+  entries: PersonalEntry[], move: (change: LedgerMove, data: PersonalData) => void | Promise<void>,
+): PersonalBackend {
   const data: PersonalData = { entries, profile: {} }
   const listeners = new Set<(state: PersonalData) => void>()
   const emit = () => listeners.forEach(listener => listener(structuredClone(data)))
@@ -123,6 +154,10 @@ export function createDemoPersonalBackend(entries: PersonalEntry[] = []): Person
     },
     async changeRecurring(change) {
       data.profile.recurring = applyRecurringChange(data.profile.recurring, change)
+      emit()
+    },
+    async moveEntry(change) {
+      await move(change, data)
       emit()
     },
     async addEntry(entry) {

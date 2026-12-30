@@ -1,5 +1,6 @@
 import { act } from '@testing-library/react'
 
+import { moveInMemory } from '@/lib/entry-move'
 import type { FirebaseService } from '@/lib/firebase-service'
 import { applyAccountChange } from '@/lib/joint-account'
 import { createDemoPersonalBackend } from '@/lib/personal-backend'
@@ -210,7 +211,19 @@ export function createMockFirebaseService(options: {
     },
     createBackend({ requireServerRead, onServerReadConfirmed }): AppBackend {
       const uid = currentUser!.uid
-      if (!personalStores.has(uid)) personalStores.set(uid, createDemoPersonalBackend())
+      if (!personalStores.has(uid)) personalStores.set(uid, createDemoPersonalBackend([], (move, personal) => {
+        const rules = !!move.future || (!!move.previous.occurrence && move.from === 'shared')
+        return runWriteOp(rules ? 'settings' : 'expenses', 'move', () => {
+          if (currentUser?.uid !== uid) throw new Error('アカウントが変更されました。')
+          const shared = { expenses: readSource('expenses') as RawExpense[], settings: readSource('settings') as SettingsDoc, plans: [] }
+          moveInMemory(move, shared, personal)
+          if (rules) records.settings.set('main', shared.settings)
+          else {
+            records.expenses.clear()
+            for (const { id, ...data } of shared.expenses) records.expenses.set(id, data)
+          }
+        }, move.previous.id)
+      }))
       return {
         personal: personalStores.get(uid)!,
         start(onData, onError) {
