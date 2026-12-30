@@ -24,7 +24,7 @@ import { SettingsPanel, type BudgetDraft } from '@/components/SettingsPanel'
 import { MonthNavigation } from '@/components/MonthNavigation'
 import { SoftGlassButton } from '@/components/SoftGlass'
 import { LoadErrorScreen, LoadingScreen, LoginScreen, SetupScreen } from '@/components/StatusScreens'
-import { createDemoBackend, errorMessage, normalizeExpenses, sortExpenses, sortPlans } from '@/lib/backend'
+import { createDemoBackend, errorMessage, sortPlans } from '@/lib/backend'
 import { policyForMonth, readBudgetPolicies } from '@/lib/budget'
 import { readCategories, type SaveCategory } from '@/lib/categories'
 import type { ExpenseFilters } from '@/lib/expense-search'
@@ -40,7 +40,7 @@ import {
   todayStr,
   uid,
 } from '@/lib/format'
-import { personalDisplayCategories, personalInput, personalLedger, type LedgerItem } from '@/lib/ledger'
+import { normalizeExpenses, sortExpenses, personalDisplayCategories, personalInput, personalLedger, type LedgerItem } from '@/lib/ledger'
 import { validRatio } from '@/lib/money'
 import { createNoticeLinks } from '@/lib/notice-links'
 import { firstDue, recurringEntries, type RecurringChange, type Schedule, type Upcoming } from '@/lib/recurring'
@@ -88,7 +88,7 @@ export interface AppProps {
 type ScreenName = 'setup' | 'login' | 'loading' | 'load-error' | 'app'
 
 type EntryDialog = {
-  kind: 'expense'; sessionId: number; existing: Expense | null; scope: LedgerScope; presetDate?: string
+  kind: 'expense'; sessionId: number; existing: Expense | null; scope: LedgerScope; destination: LedgerScope; presetDate?: string
   fromRecurring?: boolean; series?: Upcoming; newRuleId: string
 }
 type ActiveDialog =
@@ -112,7 +112,7 @@ function writeRecurring(backend: AppBackend, dialog: EntryDialog, today: string,
     if (!next) throw new Error('繰り返しを確認してください。')
     return { type: 'start', ...next }
   }
-  return dialog.scope === 'personal'
+  return dialog.destination === 'personal'
     ? backend.personal.changeRecurring(change(data && personalInput(data)))
     : backend.changeRecurring(change(data))
 }
@@ -266,11 +266,13 @@ export function App({
 
   const ledgerTab = tab === 'expenses' || tab === 'analysis'
   const personal = ledgerTab && scope === 'personal'
-  const personalBackend = personal && screen === 'app' ? backendRef.current?.personal ?? null : null
+  const needPersonal = personal || (dialog?.kind === 'expense' && dialog.destination === 'personal')
+  const personalBackend = needPersonal && screen === 'app' ? backendRef.current?.personal ?? null : null
   const privateState = usePersonalLedger(personalBackend)
   const privateData = privateState.data
   const member = privateData?.profile.member
-  const ledgerReady = !personal || (!!privateData && (member === 'wataru' || member === 'yuna') && !choosingMember)
+  const privateReady = !!privateData && (member === 'wataru' || member === 'yuna') && !choosingMember
+  const ledgerReady = !personal || privateReady
   const showingCalendar = ledgerReady && tab === 'expenses' && calendar && !searchingExpenses
   const showingAnalysis = ledgerReady && tab === 'analysis' && !searchingExpenses
   const fixedLedger = showingAnalysis || (ledgerReady && searchingExpenses) ||
@@ -634,20 +636,25 @@ export function App({
     setDialogStatus({ text: '', kind: '' })
   }
 
-  const openRecurringDialog = useCallback(() => {
+  const openRecurringDialog = useCallback((target: LedgerScope = scope) => {
     if (!ledgerReady) return
     const sessionId = dialogSessionSeqRef.current++
     activeDialogSessionRef.current = sessionId
-    setDialog({ kind: 'recurring', sessionId, scope })
+    setDialog({ kind: 'recurring', sessionId, scope: target })
     setDialogBusy(false)
     setDialogStatus({ text: '', kind: '' })
   }, [ledgerReady, scope])
 
-  const openExpenseDialog = (existing: Expense | null, fromRecurring = false, series?: Upcoming) => {
+  const openExpenseDialog = (entry: LedgerItem | null, fromRecurring = false, series?: Upcoming) => {
     if (!ledgerReady) return
+    // The personal view shows just one share. Always edit the original amount, split and category.
+    const reflected = entry?.sharedTotal != null
+    const existing = reflected ? expenses.find(e => 'shared:' + e.id === entry.id) : entry
+    if (existing === undefined) return
+    const source = reflected ? 'shared' : scope
     const sessionId = dialogSessionSeqRef.current++
     activeDialogSessionRef.current = sessionId
-    setDialog({ kind: 'expense', sessionId, existing, scope, fromRecurring, series, newRuleId: uid(),
+    setDialog({ kind: 'expense', sessionId, existing, scope: source, destination: source, fromRecurring, series, newRuleId: uid(),
       presetDate: fromRecurring ? today : !existing && calendar && !expenseFilters ? activeLedgerDay : undefined })
     setDialogBusy(false)
     setDialogStatus({ text: '', kind: '' })
@@ -669,8 +676,8 @@ export function App({
   }, [])
 
   useEffect(() => {
-    if (privateState.failed && dialog && dialog.kind !== 'plan' && dialog.scope === 'personal') closeDialog()
-  }, [privateState.failed, dialog, closeDialog])
+    if (privateState.failed && personal && dialog) closeDialog()
+  }, [privateState.failed, personal, dialog, closeDialog])
 
   // Async write runner for dialogs (supports close-while-pending & account-switch isolation)
   const runDialogWrite = useCallback(
@@ -728,18 +735,30 @@ export function App({
   )
 
   const handleSaveExpense = useCallback(
-    (data: ExpenseWriteInput, existingId: string | null, schedule?: Schedule) => {
+    (data: ExpenseWriteInput, schedule?: Schedule) => {
       if (!dialog || dialog.kind !== 'expense') return
       const sessionId = dialog.sessionId
       const b = backendRef.current
       if (!b) return
-      const isPersonal = dialog.scope === 'personal'
-      if (isPersonal && (personalBackend !== b.personal || !ledgerReady)) return
+      const { destination, existing, series } = dialog
+      const existingId = existing?.id
+      const isPersonal = destination === 'personal'
+      const changed = destination !== dialog.scope
+      if ((isPersonal || changed) && (personalBackend !== b.personal || !privateReady)) return
       const label = data.kind === 'income' ? '収入' : '支出'
       void runDialogWrite(
         sessionId,
         () => {
-          if (schedule || dialog.existing?.occurrence || dialog.series) {
+          if (existing && changed) {
+            if (series && !schedule) throw new Error('繰り返しを確認してください。')
+            return b.personal.moveEntry({
+              from: dialog.scope, previous: existing, data,
+              future: series && schedule ? {
+                revision: series.rule.revision, through: today, schedule, newRuleId: dialog.newRuleId,
+              } : undefined,
+            })
+          }
+          if (schedule || existing?.occurrence || series) {
             return writeRecurring(b, dialog, today, data, schedule)
           }
           if (isPersonal) {
@@ -749,13 +768,19 @@ export function App({
           return existingId ? b.updateExpense(existingId, data) : b.addExpense(data)
         },
         {
-          successToast: schedule ? (dialog.series ? '次回以降の設定を変更しました' : '定期' + label + 'を登録しました')
+          successToast: changed ? (isPersonal ? '個人' : 'ふたり') + 'の家計簿に' + (existing ? '移動しました' : '保存しました')
+            : schedule ? (series ? '次回以降の設定を変更しました' : '定期' + label + 'を登録しました')
             : isPersonal ? '個人の家計簿に保存しました' : label + (existingId ? 'を更新しました' : 'を記録しました'),
           onSuccess: () => {
             const first = firstDue(data.date, schedule)
-            if (dialog.fromRecurring || (schedule && first > today)) return openRecurringDialog()
-            // Edits stay in the result list. Show new entries even if the current filters exclude them.
-            if (existingId && expenseFilters) return
+            if (changed) {
+              setScope(destination)
+              setExpenseFilters(null)
+              if (tab === 'analysis') setTab('expenses')
+            }
+            if (dialog.fromRecurring || (schedule && first > today)) return openRecurringDialog(destination)
+            // Keep same-ledger edits in their result list, but reveal new and moved entries.
+            if (!changed && existingId && expenseFilters) return
             setExpenseFilters(null)
             setLedgerDay(day => day ? first : '')
             setViewMonth(monthKeyOf(first))
@@ -763,12 +788,12 @@ export function App({
         },
       )
     },
-    [dialog, expenseFilters, ledgerReady, openRecurringDialog, personalBackend, runDialogWrite, today],
+    [dialog, expenseFilters, privateReady, openRecurringDialog, personalBackend, runDialogWrite, tab, today],
   )
 
   const handleDeleteExpense = useCallback(
     (existingId: string) => {
-      if (!dialog || dialog.kind !== 'expense') return
+      if (!dialog || dialog.kind !== 'expense' || dialog.destination !== dialog.scope) return
       const sessionId = dialog.sessionId
       const b = backendRef.current
       if (!b) return
@@ -826,7 +851,7 @@ export function App({
     setPendingWriteCount(count => count + 1)
     try {
       if (target === 'personal') {
-        if (!personalBackend || !ledgerReady || personalBackend !== backend.personal) throw new Error('個人の保存先を確認できません。')
+        if (!personalBackend || !privateReady || personalBackend !== backend.personal) throw new Error('個人の保存先を確認できません。')
         await personalBackend.saveCategory(id, change)
       } else await backend.saveCategory(id, change)
     } catch (err) {
@@ -1077,7 +1102,7 @@ export function App({
                 fromAnalysis={tab === 'analysis'}
                 onChangeFilters={setExpenseFilters}
                 onSelectExpense={openExpenseDialog}
-                onOpenRecurring={openRecurringDialog}
+                onOpenRecurring={() => openRecurringDialog()}
               />
             </>
           )}
@@ -1208,12 +1233,22 @@ export function App({
         />
       )}
 
-      {dialog?.kind === 'expense' && dialog.scope === scope && ledgerReady && ledgerTab && (
+      {dialog?.kind === 'expense' && ledgerReady && ledgerTab && (
         <ExpenseDialog
-          personal={dialog.scope === 'personal'}
+          source={dialog.scope}
+          destination={dialog.destination}
+          reflected={personal && dialog.scope === 'shared'}
+          member={member}
+          onDestination={destination => {
+            setDialog({ ...dialog, destination })
+            setDialogStatus({ text: '', kind: '' })
+          }}
+          setup={dialog.destination === 'personal' && !privateReady
+            ? <PersonalSetup data={privateData} failed={privateState.failed} retry={privateState.retry} onSave={saveMember} />
+            : null}
           presetDate={dialog.presetDate}
-          categories={dialog.scope === 'personal' ? privateCategories : categories}
-          onSaveCategory={saveCategoryFor(dialog.scope)}
+          categories={dialog.destination === 'personal' ? privateCategories : categories}
+          onSaveCategory={saveCategoryFor(dialog.destination)}
           key={dialog.sessionId}
           open={true}
           existing={dialog.existing}
@@ -1223,7 +1258,7 @@ export function App({
           now={effectiveNow}
           busy={dialogBusy}
           status={dialogStatus}
-          onClose={dialog.fromRecurring && !dialogBusy ? openRecurringDialog : closeDialog}
+          onClose={dialog.fromRecurring && !dialogBusy ? () => openRecurringDialog() : closeDialog}
           onSubmit={handleSaveExpense}
           onDelete={handleDeleteExpense}
           onValidationError={(text) => setDialogStatus({ text, kind: 'error' })}

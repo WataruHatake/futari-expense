@@ -1,7 +1,21 @@
-import { sortExpenses } from './backend'
 import { monthKeyOf, yen } from './format'
 import { burdenOf, isExpense } from './money'
-import type { Expense, ExpenseCategory, ExpenseWriteInput, PersonalEntry, PersonalInput, PersonId, SharedLabel } from './types'
+import type { Expense, ExpenseCategory, ExpenseWriteInput, PersonalEntry, PersonalInput, PersonId, RawExpense, SharedLabel } from './types'
+
+export function normalizeExpenses(raw: readonly RawExpense[] | null | undefined): Expense[] {
+  return (raw || []).map((e) => {
+    if (typeof e.title === 'string') return { ...e, title: e.title, memo: e.memo == null ? '' : String(e.memo) }
+    // Entries saved before the title field used the memo as their title.
+    return { ...e, title: e.memo == null ? '' : String(e.memo), memo: '' }
+  })
+}
+
+export function sortExpenses(expenses: readonly Expense[]): Expense[] {
+  return [...expenses].sort((a, b) => {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1
+    return (b.ts || 0) - (a.ts || 0)
+  })
+}
 
 /** A shared row in a personal ledger is a projection, never a second stored entry. */
 export type LedgerItem = Expense & { sharedTotal?: number }

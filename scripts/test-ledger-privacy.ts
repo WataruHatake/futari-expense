@@ -189,7 +189,71 @@ try {
   await assert.rejects(store.deleteEntry(id))
   user = 'alpha'
   await store.deleteEntry(id)
+
+  const privateEntries = collection(a, 'personalLedgers/alpha/entries')
+  const expense = { ...shared.entry, kind: 'expense' as const, category: 'food', amount: 2200, excludeFromRatio: true }
+  const original = { ...expense, ts: 123 }
+  await setDoc(doc(a, 'expenses/move'), original)
+  const move = { from: 'shared' as const, previous: { ...original, id: 'move' }, data: { ...expense, memo: 'owner only' } }
+  user = 'beta'
+  await assert.rejects(store.moveEntry(move))
+  user = 'alpha'
+  await updateDoc(doc(b, 'expenses/move'), { amount: 2300 })
+  await assert.rejects(store.moveEntry(move))
+  assert.equal((await getDocFromServer(doc(b, 'expenses/move'))).data()?.amount, 2300)
+  assert.equal((await getDocsFromServer(privateEntries)).size, 0)
+
+  const latest = { ...move, previous: { ...move.previous, amount: 2300 } }
+  const moves = await Promise.allSettled([store.moveEntry(latest), store.moveEntry(latest)])
+  assert.equal(moves.filter(result => result.status === 'fulfilled').length, 1)
+  assert.equal((await getDocFromServer(doc(b, 'expenses/move'))).exists(), false)
+  const moved = await getDocsFromServer(privateEntries)
+  assert.equal(moved.size, 1)
+  const own = moved.docs[0]
+  assert.notEqual(own.id, 'move')
+  await denied(getDocFromServer(doc(b, own.ref.path)))
+  const expected = { ts: original.ts, kind: expense.kind, category: expense.category, date: expense.date,
+    title: expense.title, amount: expense.amount, memo: 'owner only' }
+  assert.deepEqual(own.data(), expected)
+  const publish = { from: 'personal' as const, previous: { ...expected, id: own.id, payer: 'wataru' },
+    data: { ...expense, title: 'published', amount: 2400 } }
+  await store.moveEntry(publish)
+  await assert.rejects(store.moveEntry(publish))
+  assert.equal((await getDocsFromServer(privateEntries)).size, 0)
+  const publicDocs = (await getDocsFromServer(collection(b, 'expenses'))).docs.filter(d => d.id !== 'a')
+  assert.equal(publicDocs.length, 1)
+  const published = publicDocs[0]
+  assert.notEqual(published.id, own.id)
+  assert.deepEqual(published.data(), { ...publish.data, ts: original.ts })
+  console.log('PASS Atomic moves in both directions, private fields isolated, stale and duplicate moves rejected')
+
+  // Move one occurrence, then move only the future of the same rule. Keep January shared.
+  const [december] = recurringEntries({ two: shared }, '2026-12-01')
+  const oneMove = { from: 'shared' as const, previous: december, data: { ...shared.entry, title: 'owner only' } }
+  await store.moveEntry(oneMove)
+  await assert.rejects(store.moveEntry(oneMove))
+  const singles = await getDocsFromServer(privateEntries)
+  assert.equal(singles.size, 1)
+  assert.equal(singles.docs[0].data().title, 'owner only')
+  const future = { through: '2027-01-01', revision: 2, schedule: { frequency: 'monthly' as const, endDate: null },
+    newRuleId: 'moved' }
+  const next = { ...shared.entry, date: '2027-02-01' }
+  const futureMove = { from: 'shared' as const, previous: { ...next, id: 'two' },
+    data: { ...next, title: 'private schedule' }, future }
+  // A conflicting destination must not end the source series.
+  await assert.rejects(store.moveEntry({ ...futureMove, future: { ...future, newRuleId: 'private' } }))
+  await store.moveEntry(futureMove)
+  const remaining = (await getDocFromServer(doc(b, 'settings/main'))).data()!
+  assert.deepEqual(recurringEntries(remaining.recurring, '2027-03-01').map(e => e.date), ['2027-01-01'])
+  assert.equal(remaining.recurring.two.entry.title, 'shared')
+  const ownRules = (await getDocFromServer(doc(a, profile))).data()!.recurring
+  assert.deepEqual(ownRules.moved.entry, { ...input, date: next.date, title: 'private schedule' })
+  assert.deepEqual(ownRules.private.entry, input)
+  console.log('PASS Single occurrence and future moves preserve history and unrelated rules')
+
   stop()
+  await assert.rejects(store.moveEntry({ ...move, previous: { ...publish.data, id: published.id, ts: original.ts } }))
+  assert.ok((await getDocFromServer(published.ref)).exists())
   await assert.rejects(store.changeRecurring(start))
   await assert.rejects(store.addEntry(input))
   console.log('PASS Live personal backend, account switch and closed session')

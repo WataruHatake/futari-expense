@@ -70,13 +70,20 @@
   .search-filters select:first-child { flex-basis: 8rem; }
   .search-filters select:nth-child(2) { flex-basis: 7.5rem; }
   .search-filters select:nth-child(3) { flex-basis: 5rem; }
-  .row.reflected-entry { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .row.reflected-entry.long-amount { grid-template-columns: auto minmax(0, 1fr); }
   .legend button.legend-row { width: 100%; text-align: left; min-height: 48px; }
   .legend-row > svg { width: 14px; color: var(--ink-3); }
   .legend-icon svg { width: 20px; }
   .legend-row .pct { width: auto; min-width: 2.2rem; }
   .ledger-dialog-title { width: 100%; }
+  .entry-heading {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-inline: 2px;
+  }
+  .entry-heading h2 { padding-left: 4px; }
+  .entry-heading .ledger-switch { flex: 1 1 9.5rem; max-width: 14rem; padding: 3px; margin: 0; }
+  .entry-heading .ledger-switch button { gap: 4px; padding-inline: 4px; font-size: 0.875rem; white-space: nowrap; }
+  .entry-heading .ledger-switch button[aria-pressed="true"] { color: var(--primary-ink); background: var(--green); }
+  .entry-heading .ledger-switch svg { width: 17px; }
+  .destination-note { color: var(--green-deep); font-size: 0.8125rem; text-align: center; margin: 0 0 8px; }
   .entry-kind { margin-bottom: 12px; }
   .more-categories { display: block; width: 100%; font-size: 0.875rem; }
   .split-preview {
@@ -341,6 +348,8 @@
   .statement #expense-list .statement-totals { margin-inline: 0; }
   .statement #expense-list .selected-summary .day-head { padding-inline: var(--statement-gutter); }
   @media (max-width: 359px) {
+    .entry-heading h2 { font-size: 1rem; }
+    .entry-heading .ledger-switch { max-width: none; }
     .calendar-bar { gap: 4px; }
     .calendar-bar .ledger-switch button { font-size: 13px; }
     .calendar-bar .ledger-switch svg { width: 13px; }

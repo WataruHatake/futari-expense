@@ -13,6 +13,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore'
 
+import { moveInMemory } from './entry-move'
 import { fmtDate, uid } from './format'
 import { applyAccountChange, type AccountEntry } from './joint-account'
 import { createDemoPersonalBackend, createPersonalBackend } from './personal-backend'
@@ -21,7 +22,6 @@ import { saveRecurring } from './recurring-store'
 import type {
   AppBackend,
   BudgetPolicyInput,
-  Expense,
   ExpenseWriteInput,
   Plan,
   PlanWriteInput,
@@ -29,21 +29,6 @@ import type {
   RawExpense,
   SettingsDoc,
 } from './types'
-
-export function normalizeExpenses(raw: readonly RawExpense[] | null | undefined): Expense[] {
-  return (raw || []).map((e) => {
-    if (typeof e.title === 'string') return { ...e, title: e.title, memo: e.memo == null ? '' : String(e.memo) }
-    // Entries saved before the title field used the memo as their title.
-    return { ...e, title: e.memo == null ? '' : String(e.memo), memo: '' }
-  })
-}
-
-export function sortExpenses(expenses: readonly Expense[]): Expense[] {
-  return [...expenses].sort((a, b) => {
-    if (a.date !== b.date) return a.date < b.date ? 1 : -1
-    return (b.ts || 0) - (a.ts || 0)
-  })
-}
 
 export function sortPlans(plans: readonly Plan[]): Plan[] {
   return [...plans].sort((a, b) => {
@@ -149,7 +134,10 @@ export function createDemoBackend(now: Date = new Date()): AppBackend {
       ]),
       { id: uid(), kind: 'income', date: day(20, 5), amount: 285000, category: 'bonus', title: '賞与', memo: '' },
       { id: uid(), kind: 'expense', date: day(23, 3), amount: 142000, category: 'travel', title: '旅行', memo: '' },
-    ]),
+    ], (move, personal) => {
+      moveInMemory(move, data, personal)
+      emit()
+    }),
     start(onData) {
       handler = onData
       emit()
