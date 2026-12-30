@@ -224,7 +224,7 @@ describe('予算・負担比・分析', () => {
     expect(app.byId('b-goal')!.textContent).toBe('¥30,000')
   })
 
-  it('分析タブで負担比ガイドとカテゴリカラーが表示される', async () => {
+  it('負担比タブで設定した目標比に合わせた負担額の目安を表示する', async () => {
     const app = await startTestApp({
       records: {
         expenses: {
@@ -238,6 +238,7 @@ describe('予算・負担比・分析', () => {
       },
     })
     app.selectTab('分析')
+    fireEvent.click(screen.getByRole('radio', { name: '負担比' }))
     const guide = document.querySelector('.contribution-guide')!.textContent!
     expect(guide).toMatch(/ゆなが今後の支出をあと15,000円分負担すると、目標比になります/)
     expect(guide).not.toMatch(/精算|送金/)

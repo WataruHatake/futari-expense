@@ -1,5 +1,5 @@
-import type { SavingsRow } from './analysis'
-import { monthKeyOf, pad } from './format'
+import { monthsBetween, type SavingsRow } from './analysis'
+import { monthKeyOf } from './format'
 import { validDate } from './recurring'
 
 export interface AccountConfig {
@@ -145,19 +145,16 @@ export function applyAccountChange(
 }
 
 /** The opening balance predates this ledger. Only actual deposits and withdrawals count as changes. */
-export function accountRows(account: JointAccount, year: string, currentMonth: string): SavingsRow[] {
+export function accountRows(account: JointAccount, currentMonth: string): SavingsRow[] {
   const start = monthKeyOf(account.config.date)
   const changes = new Map<string, bigint>()
   let balance = BigInt(account.config.opening)
   for (const entry of Object.values(account.entries)) {
     const month = monthKeyOf(entry.date)
-    if (month < year + '-01') balance += delta(entry)
-    else if (month.startsWith(year + '-')) changes.set(month, (changes.get(month) ?? 0n) + delta(entry))
+    changes.set(month, (changes.get(month) ?? 0n) + delta(entry))
   }
   const rows: SavingsRow[] = []
-  for (let i = 1; i <= 12; i++) {
-    const month = year + '-' + pad(i)
-    if (month < start || month > currentMonth) continue
+  for (const month of monthsBetween(start, currentMonth)) {
     const change = changes.get(month) ?? 0n
     balance += change
     rows.push({ month, balance: Number(balance), change: Number(change) })

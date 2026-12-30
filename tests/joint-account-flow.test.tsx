@@ -10,8 +10,7 @@ async function save() {
   await flush()
 }
 function open() {
-  fireEvent.click(screen.getByRole('radio', { name: '貯金額' }))
-  press('共同口座')
+  fireEvent.click(screen.getByRole('radio', { name: '共同貯金' }))
 }
 
 describe('ふたりの共同口座', () => {
@@ -56,16 +55,48 @@ describe('ふたりの共同口座', () => {
     app.input('joint-goal', '280000')
     await save()
     expect(screen.getByText('目標達成！')).toBeInTheDocument()
-    press('収支の累計')
-    expect(document.querySelector('.savings-row')).toHaveTextContent('12月−900円')
+    expect(screen.queryByText('収支の累計')).toBeNull()
+    expect(document.querySelector('.savings-caption')).toBeNull()
+    press('拡大して表示月数を減らす')
+    expect(document.querySelectorAll('.saving-month')).toHaveLength(1)
+    press('前の期間')
+    expect(balance()).toHaveTextContent('230,000円')
+    press('最新の期間に戻る')
+    expect(balance()).toHaveTextContent('280,000円')
     expect(app.mock.writes.every(w => w.op === 'jointAccount')).toBe(true)
-    press('共同口座')
     press('個人')
     await flush()
     fireEvent.click(within(document.querySelector<HTMLElement>('.personal-setup')!).getByText('わたる'))
     await flush()
-    expect(screen.queryByText('共同口座')).toBeNull()
+    expect(screen.queryByRole('radio', { name: '共同貯金' })).toBeNull()
+    expect(balance()).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: '貯金額' }))
     expect(document.querySelector('.savings-row')).toHaveTextContent('12月−900円')
+    press('ふたり')
+    expect(screen.getByRole('radio', { name: '共同貯金' })).toBeChecked()
+    expect(balance()).toHaveTextContent('280,000円')
+    expect(document.body).not.toHaveTextContent('−900円')
+  })
+
+  it('過去の期間を見ながら別の月に入金すると、倍率を保って保存した月を表示する', async () => {
+    const app = await startTestApp({ records: { settings: { main: {
+      jointAccount: { config: { date: '2025-12-01', opening: 1000, goal: null }, entries: {} },
+    } } } })
+    app.selectTab('分析')
+    open()
+    press('拡大して表示月数を減らす')
+    press('前の期間')
+    expect(document.querySelector('.account-month')).toHaveTextContent('2026年7月')
+    press('入出金を記録')
+    press('わたる')
+    expect(screen.getByLabelText('日付')).toHaveValue('2026-07-01')
+    app.input('joint-date', '2026-12-02')
+    app.input('joint-amount', '500')
+    await save()
+    expect(document.querySelector('.savings-period')).toHaveTextContent('2026年8月〜12月')
+    expect(document.querySelector('.account-month')).toHaveTextContent('2026年12月')
+    expect(document.querySelector('.account-amount')).toHaveTextContent('1,500円')
+    expect(document.querySelectorAll('.saving-month')).toHaveLength(5)
   })
 
   it('出金超過と保存失敗では入力を残し、修正と削除を残高に反映する', async () => {
