@@ -251,7 +251,6 @@
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 2px;
   }
   .analysis-period .text-action { padding: 0; font-size: min(0.875rem, 4vw); justify-self: start; min-width: 44px; }
-  .analysis-period .text-action:last-child { justify-self: end; }
   .category-chart { display: block; width: var(--plot); height: var(--plot); margin: 3px auto 12px; }
   .category-chart text { fill: var(--card); font-size: 14px; font-weight: 500; }
   .chart-empty { color: var(--ink-2); padding: 24px 6px; font-size: 0.9375rem; text-align: center; }
@@ -275,29 +274,44 @@
   .unused-categories summary::after { content: '＋'; float: right; }
   .unused-categories[open] summary::after { content: '−'; }
   .unused-categories .legend-row { color: var(--ink-2); }
+  .savings-panel { container-type: inline-size; }
+  .savings-controls {
+    display: grid; grid-template-columns: 44px 44px minmax(0, 1fr) 44px 44px;
+    align-items: center; margin: 7px auto 4px; max-width: 460px;
+  }
+  .savings-controls button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 44px; color: var(--green-deep); border-radius: 22px;
+  }
+  .savings-controls button:disabled { color: var(--ink-3); opacity: 0.42; cursor: default; }
+  .savings-controls svg { width: 19px; height: 19px; }
+  .savings-controls .zoom-step { background: var(--card); font-size: 22px; }
+  .savings-controls .savings-period {
+    line-height: 1.35; font-size: min(1rem, 4.1cqi); font-variant-numeric: tabular-nums;
+    font-weight: 500; color: var(--ink); text-wrap: balance;
+  }
+  .savings-period small { display: block; font-size: 0.75rem; font-weight: 400; color: var(--ink-2); }
   .savings-plot {
-    display: flex; overflow-x: auto; overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity; container-type: inline-size;
+    display: flex; overflow: clip; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none; cursor: grab;
   }
+  .savings-plot:active { cursor: grabbing; }
   .saving-month {
-    display: flex; flex: 1 0 25%; flex-direction: column; align-items: center;
-    min-width: min-content; scroll-snap-align: start;
-    padding-top: 8px; font-variant-numeric: tabular-nums; outline-offset: -2px;
+    display: flex; flex-shrink: 0; flex-direction: column; align-items: center;
+    min-width: 0; touch-action: pan-y; font-variant-numeric: tabular-nums; outline-offset: -2px;
   }
-  @container (min-width: 330px) { .saving-month { flex-basis: 20%; } }
-  @container (min-width: 400px) { .saving-month { flex-basis: calc(100% / 6); } }
-  @container (min-width: 528px) { .saving-month { flex-basis: 12.5%; } }
   .saving-scale {
     display: flex; justify-content: center; position: relative; margin-block: 22px;
     height: calc(var(--plot) - 62px); width: 100%;
   }
-  .saving-value { position: relative; align-self: flex-end; white-space: nowrap; font-size: 11px; padding: 3px; }
+  .saving-value { position: relative; align-self: flex-end; white-space: nowrap; font-size: 11px; padding-block: 2px; pointer-events: none; }
   .saving-bar { position: absolute; width: min(56%, 36px); border-radius: 4px 4px 0 0; background: var(--green-pale); }
   .saving-month:last-child .saving-bar { background: var(--green); }
   .saving-month.below .saving-bar { background: var(--danger-ink); border-radius: 0 0 4px 4px; }
   .saving-month.below .saving-value { transform: translateY(100%); color: var(--danger-ink); }
   .saving-baseline { position: absolute; left: 0; right: 0; height: 1px; background: var(--ink-3); }
-  .saving-tick { font-size: 0.8125rem; }
+  .saving-year { position: absolute; inset: 0 auto 0 0; border-left: 1px dashed var(--line); }
+  .saving-tick { position: relative; min-height: 1.55em; font-size: 0.8125rem; white-space: nowrap; pointer-events: none; }
   .savings-caption {
     text-align: center; padding: 7px 0 9px; color: var(--ink-2);
     font-size: 0.8125rem; border-bottom: 1px solid var(--line);
@@ -362,12 +376,13 @@
     }
   }
 }
-/* Give the four-character labels more of the control on smaller screens. */
 #panel-analysis .analysis-views { padding: 2px; gap: 0; }
 #panel-analysis .analysis-views > button {
-  flex: 1 1 0%; white-space: nowrap; padding: 0; font-size: min(0.875rem, 3.65vw);
+  flex: 1 1 0%; white-space: nowrap; padding: 0; font-size: min(0.9375rem, 4.15vw);
 }
-#panel-analysis .analysis-views > button:nth-of-type(n+4) { flex-grow: 1.24; }
+/* The personal ledger has five tabs, with longer labels for both annual charts. */
+#panel-analysis .personal-views > button { font-size: min(0.875rem, 3.65vw); }
+#panel-analysis .personal-views > button:nth-of-type(n+4) { flex-grow: 1.24; }
 #panel-analysis .analysis-views > button[aria-checked="true"] { color: var(--green-deep); font-weight: 500; }
 
 @layer app {
@@ -436,13 +451,12 @@
 }
 
 @layer app {
-  .savings-source { justify-content: center; margin: 6px auto 0; }
-  .savings-source button { padding-inline: 18px; }
   .joint-account {
     --plot: clamp(142px, 19svh, 195px);
     font-variant-numeric: tabular-nums;
   }
-  .account-balance { padding: 14px 16px; margin-block: 4px 8px; }
+  .account-balance { padding: 0 16px 14px; margin-block: 10px 8px; }
+  .account-balance .text-action { padding: 0; }
   .account-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
   .account-amount { font-size: clamp(1.375rem, 7.4vw, 2rem); line-height: 1.35; font-weight: 600; letter-spacing: -0.03em; }
   .account-balance .dialog-action { font-size: 0.875rem; gap: 3px; padding: 8px 12px; min-height: 44px; }

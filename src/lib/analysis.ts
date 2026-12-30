@@ -21,27 +21,34 @@ export interface SavingsRow {
   balance: number
 }
 
-// Savings here are the running sum of recorded income less spending, independent of budget rules.
-// Months without transactions carry the previous balance, including across a year boundary.
-export function savingsForYear(entries: readonly Expense[], year: string, currentMonth: string): SavingsRow[] {
+// Include quiet months so zooming and scrolling always move by calendar months.
+const validMonth = /^[1-9]\d{3}-(0[1-9]|1[0-2])$/
+
+export function* monthsBetween(first: string, last: string) {
+  if (!validMonth.test(first) || !validMonth.test(last)) return
+  const index = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5)) - 1
+  const end = index(last)
+  for (let i = index(first); i <= end; i++) {
+    yield Math.floor(i / 12) + '-' + pad(i % 12 + 1)
+  }
+}
+
+// Accumulate before cropping the chart so the first visible month keeps its opening balance.
+export function savingsRows(entries: readonly Expense[], currentMonth: string): SavingsRow[] {
   const changes = new Map<string, number>()
-  let opening = 0
   let first = ''
   let last = currentMonth
   for (const entry of entries) {
     const month = monthKeyOf(entry.date)
+    if (!validMonth.test(month)) continue
     const change = (Number(entry.amount) || 0) * (isExpense(entry) ? -1 : 1)
     if (!first || month < first) first = month
     if (month > last) last = month
-    if (month < year + '-01') opening += change
-    else if (month.startsWith(year + '-')) changes.set(month, (changes.get(month) ?? 0) + change)
+    changes.set(month, (changes.get(month) ?? 0) + change)
   }
-  if (!first) return []
   const rows: SavingsRow[] = []
-  let balance = opening
-  for (let i = 1; i <= 12; i++) {
-    const month = year + '-' + pad(i)
-    if (month < first || month > last) continue
+  let balance = 0
+  for (const month of monthsBetween(first, last)) {
     const change = changes.get(month) ?? 0
     balance += change
     rows.push({ month, change, balance })

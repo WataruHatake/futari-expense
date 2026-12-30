@@ -30,19 +30,18 @@ describe('共同口座の入出金と残高', () => {
   })
 
   it('開始残高を増減額から外し、記録のない月や年越しにも残高を引き継ぐ', () => {
-    expect(accountRows(open(), '2025', '2026-03')).toEqual([{ month: '2025-12', balance: 5000, change: 0 }])
+    expect(accountRows(open(), '2025-12')).toEqual([{ month: '2025-12', balance: 5000, change: 0 }])
     let account = add(open(), 'a', payment)
     account = add(account, 'b', { ...payment, kind: 'yuna', amount: 20000 })
     account = add(account, 'c', { date: '2026-02-02', kind: 'other', amount: 13, memo: '利息' })
     account = add(account, 'd', { date: '2026-02-20', kind: 'withdrawal', amount: 2000, memo: '出金' })
-    expect(accountRows(account, '2024', '2026-03')).toEqual([])
-    expect(accountRows(account, '2025', '2026-03')).toEqual([{ month: '2025-12', balance: 55000, change: 50000 }])
-    expect(accountRows(account, '2026', '2026-03')).toEqual([
+    expect(accountRows(account, '2024-12')).toEqual([])
+    expect(accountRows(account, '2026-03')).toEqual([
+      { month: '2025-12', balance: 55000, change: 50000 },
       { month: '2026-01', balance: 55000, change: 0 },
       { month: '2026-02', balance: 53013, change: -1987 },
       { month: '2026-03', balance: 53013, change: 0 },
     ])
-    expect(accountRows(account, '2027', '2026-03')).toEqual([])
   })
 
   it('開始日、目標、残高、明細の日付・金額・種類・メモを確認する', () => {
@@ -67,7 +66,7 @@ describe('共同口座の入出金と残高', () => {
     const withdrawal: AccountEntry = { ...payment, kind: 'withdrawal', amount: 35000 }
     const history = add(add(open(), 'funds', payment), 'later', { ...payment, date: today })
     const account = add(history, 'out', withdrawal)
-    expect(accountRows(account, '2025', '2026-12')[0].balance).toBe(0)
+    expect(accountRows(account, '2026-12')[0].balance).toBe(0)
     const reordered = { config, entries: { out: withdrawal, ...history.entries } }
     expect(add(reordered, 'extra', payment).entries.out).toEqual(withdrawal)
     expect(() => applyAccountChange(account, { type: 'entry', id: 'funds', previous: payment, next: null }, today))
@@ -138,7 +137,7 @@ describe('共同口座の入出金と残高', () => {
     const snapshots: RawAppData[] = []
     const stop = demo.start(data => snapshots.push(data))
     const account = snapshots[0].settings.jointAccount!
-    const rows = [...accountRows(account, '2025', '2026-01'), ...accountRows(account, '2026', '2026-01')]
+    const rows = accountRows(account, '2026-01')
     expect(rows).toHaveLength(6)
     expect(rows.at(-1)?.balance).toBe(400000)
     await demo.changeJointAccount({ type: 'entry', id: 'deposit', previous: null, next: payment })

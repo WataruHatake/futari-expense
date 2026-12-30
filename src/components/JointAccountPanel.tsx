@@ -1,6 +1,7 @@
 import { payerName } from '@/lib/constants'
-import { amountInYen, dateLabel, monthKeyOf, monthShort, uid } from '@/lib/format'
+import { amountInYen, dateLabel, monthKeyOf, monthLabel, uid } from '@/lib/format'
 import { accountRows, memberDeposits, type AccountChange, type AccountEntry, type JointAccount } from '@/lib/joint-account'
+import { savingsWindow, type RangeProps } from '@/lib/savings-window'
 
 import { IconChevronRight, IconPlus } from './Icons'
 import { SavingsChart } from './SavingsChart'
@@ -36,7 +37,8 @@ function BalanceGoal({ balance, goal }: { balance: number; goal: number }) {
   )
 }
 
-export function JointAccountPanel({ account, today, viewMonth, onMonth, onOpen }: JointAccountProps & { viewMonth: string }) {
+export function JointAccountPanel({ account, today, viewMonth, onMonth, onOpen, range, onRange }:
+  JointAccountProps & RangeProps & { viewMonth: string }) {
   if (!account) return (
     <div className="analysis-scroll">
       <section className="card">
@@ -51,11 +53,11 @@ export function JointAccountPanel({ account, today, viewMonth, onMonth, onOpen }
 
   const { config, entries } = account
   const current = monthKeyOf(today)
-  const rows = accountRows(account, viewMonth.slice(0, 4), current)
-  const row = rows.find(r => r.month === viewMonth) ?? rows.at(-1)
+  const timeline = savingsWindow(accountRows(account, current), viewMonth, { range, onRange })
+  const row = timeline.visible.find(r => r.month === viewMonth) ?? timeline.visible.at(-1)
   if (!row) return (
     <div className="analysis-scroll chart-empty">
-      <p>この年に表示できる残高はありません。</p>
+      <p>表示できる残高はありません。</p>
       <button type="button" className="text-action" onClick={() => onMonth(current)}>今月に戻る</button>
     </div>
   )
@@ -71,8 +73,12 @@ export function JointAccountPanel({ account, today, viewMonth, onMonth, onOpen }
     <div className="analysis-scroll joint-account" tabIndex={0} role="region" aria-label="共同口座">
       <div className="group-card account-balance">
         <div className="account-line">
+          <span className="small">{month === current ? '記録上の残高' : monthLabel(month) + '末の残高'}</span>
+          <button type="button" className="text-action"
+            onClick={() => onOpen({ type: 'config', previous: config })}>口座設定</button>
+        </div>
+        <div className="account-line">
           <div aria-live="polite">
-            <div className="small">{month === current ? '記録上の残高' : monthShort(month) + '末の残高'}</div>
             <div className="account-amount">{amountInYen(balance)}</div>
           </div>
           <button type="button" className="dialog-action dialog-action-primary"
@@ -82,7 +88,7 @@ export function JointAccountPanel({ account, today, viewMonth, onMonth, onOpen }
         </div>
         {config.goal !== null && <BalanceGoal balance={balance} goal={config.goal} />}
         <div className="account-contributions">
-          <h2>{month === current ? 'これまでの入金累計' : monthShort(month) + 'までの入金累計'}</h2>
+          <h2>{month === current ? 'これまでの入金累計' : monthLabel(month) + 'までの入金累計'}</h2>
           <dl aria-label="ふたりの入金累計">
             {(['wataru', 'yuna'] as const).map(person => (
               <div key={person}>
@@ -93,9 +99,9 @@ export function JointAccountPanel({ account, today, viewMonth, onMonth, onOpen }
           </dl>
         </div>
       </div>
-      <SavingsChart rows={rows} onMonth={onMonth} accountMonth={month} />
+      <SavingsChart timeline={timeline} accountMonth={month} onMonth={onMonth} />
       <div className="account-line account-month">
-        <h2>{monthShort(month)}の入出金</h2>
+        <h2>{monthLabel(month)}の入出金</h2>
         <span className={change < 0 ? 'negative' : 'positive'}>差引 {change > 0 && '＋'}{amountInYen(change)}</span>
       </div>
       <dl className="cashflow" aria-label="月別の入出金合計">

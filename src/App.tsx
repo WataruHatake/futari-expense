@@ -44,6 +44,7 @@ import { normalizeExpenses, sortExpenses, personalDisplayCategories, personalInp
 import { validRatio } from '@/lib/money'
 import { createNoticeLinks } from '@/lib/notice-links'
 import { firstDue, recurringEntries, type RecurringChange, type Schedule, type Upcoming } from '@/lib/recurring'
+import type { SavingsRange } from '@/lib/savings-window'
 import {
   applyDocumentTheme,
   DEFAULT_PREFERENCES,
@@ -86,6 +87,8 @@ export interface AppProps {
 }
 
 type ScreenName = 'setup' | 'login' | 'loading' | 'load-error' | 'app'
+
+const initialAnalysisViews: Record<LedgerScope, AnalysisView> = { shared: 'expense', personal: 'expense' }
 
 type EntryDialog = {
   kind: 'expense'; sessionId: number; existing: Expense | null; scope: LedgerScope; destination: LedgerScope; presetDate?: string
@@ -213,7 +216,8 @@ export function App({
   const [ledgerDay, setLedgerDay] = useState('')
   const [calendarDisplay, setCalendarDisplay] = useState(defaultCalendarDisplay)
   const [expenseFilters, setExpenseFilters] = useState<ExpenseFilters | null>(null)
-  const [analysisView, setAnalysisView] = useState<AnalysisView>('expense')
+  const [analysisViews, setAnalysisViews] = useState(initialAnalysisViews)
+  const [savingsRanges, setSavingsRanges] = useState<Partial<Record<LedgerScope, SavingsRange>>>({})
   const searchingExpenses = expenseFilters !== null
   const [planFilter, setPlanFilter] = useState<PlanFilterId>('all')
   const [planView, setPlanView] = useState<PlanViewMode>('calendar')
@@ -398,7 +402,8 @@ export function App({
     setCalendar(false)
     setLedgerDay('')
     setCalendarDisplay(defaultCalendarDisplay)
-    setAnalysisView('expense')
+    setAnalysisViews(initialAnalysisViews)
+    setSavingsRanges({})
     setExpenseFilters(null)
     setPendingWriteCount(0)
     setSettingsStatus({ text: '', kind: '' })
@@ -616,6 +621,17 @@ export function App({
   const moveMonth = useCallback((step: number) => {
     setViewMonth((m) => addMonths(m, step))
   }, [])
+
+  function revealAccountMonth(month: string) {
+    setViewMonth(month)
+    // Panning can put the saved month outside the chart even when viewMonth didn't change.
+    setSavingsRanges(prev => {
+      const range = prev.shared
+      if (!range) return prev
+      const visible = month >= addMonths(range.end, 1 - range.months) && month <= range.end
+      return { ...prev, shared: { ...range, focus: month, end: visible ? range.end : month } }
+    })
+  }
 
   const handleSelectDay = useCallback(
     (date: string) => {
@@ -1129,8 +1145,10 @@ export function App({
               joint={{ account: personal ? undefined : settings.jointAccount, today, onMonth: setViewMonth, onOpen: openAccountDialog }}
               viewMonth={viewMonth}
               currentMonth={curMonth}
-              view={analysisView}
-              onView={setAnalysisView}
+              view={analysisViews[scope]}
+              onView={view => setAnalysisViews(prev => ({ ...prev, [scope]: view }))}
+              range={savingsRanges[scope]}
+              onRange={range => setSavingsRanges(prev => ({ ...prev, [scope]: range }))}
               onMoveMonth={moveMonth}
               onToday={() => setViewMonth(currentMonthKey(nowFn()))}
               personal={personal}
@@ -1287,9 +1305,9 @@ export function App({
                 remove ? '記録を削除しました' : change.type === 'config' ? '口座の設定を保存しました' : '入出金を記録しました',
               onSuccess: () => {
                 if (afterSave && !afterSave()) notifyToast('error', '記録は保存しましたが、この端末に名義の設定を保存できませんでした。')
-                if (change.type === 'entry' && change.next) setViewMonth(monthKeyOf(change.next.date))
-                if (change.type === 'deposits') setViewMonth(monthKeyOf(change.next.map(item => item.date).sort().at(-1)))
-                if (change.type === 'config' && (!change.previous || viewMonth < monthKeyOf(change.next.date))) setViewMonth(curMonth)
+                if (change.type === 'entry' && change.next) revealAccountMonth(monthKeyOf(change.next.date))
+                if (change.type === 'deposits') revealAccountMonth(monthKeyOf(change.next.map(item => item.date).sort().at(-1)))
+                if (change.type === 'config' && (!change.previous || viewMonth < monthKeyOf(change.next.date))) revealAccountMonth(curMonth)
               },
             })
           }}

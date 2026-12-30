@@ -26,8 +26,7 @@ async function start() {
     jointAccount: { config: { date: '2026-12-01', opening: 0, goal: null }, entries: {} },
   } } } })
   app.selectTab('分析')
-  fireEvent.click(screen.getByRole('radio', { name: '貯金額' }))
-  fireEvent.click(button('共同口座'))
+  fireEvent.click(screen.getByRole('radio', { name: '共同貯金' }))
   return app
 }
 
