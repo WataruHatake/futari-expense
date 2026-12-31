@@ -661,8 +661,9 @@ export function App({
     setDialogStatus({ text: '', kind: '' })
   }, [ledgerReady, scope])
 
-  const openExpenseDialog = (entry: LedgerItem | null, fromRecurring = false, series?: Upcoming) => {
+  const openExpenseDialog = (entry: LedgerItem | null, options: { date?: string; fromRecurring?: boolean; series?: Upcoming } = {}) => {
     if (!ledgerReady) return
+    const { date = activeLedgerDay, fromRecurring = false, series } = options
     // The personal view shows just one share. Always edit the original amount, split and category.
     const reflected = entry?.sharedTotal != null
     const existing = reflected ? expenses.find(e => 'shared:' + e.id === entry.id) : entry
@@ -671,7 +672,7 @@ export function App({
     const sessionId = dialogSessionSeqRef.current++
     activeDialogSessionRef.current = sessionId
     setDialog({ kind: 'expense', sessionId, existing, scope: source, destination: source, fromRecurring, series, newRuleId: uid(),
-      presetDate: fromRecurring ? today : !existing && calendar && !expenseFilters ? activeLedgerDay : undefined })
+      presetDate: fromRecurring ? today : !existing && calendar && !expenseFilters ? date : undefined })
     setDialogBusy(false)
     setDialogStatus({ text: '', kind: '' })
   }
@@ -1098,9 +1099,10 @@ export function App({
                 today={todayStr(effectiveNow)}
                 display={calendarDisplay}
                 fixed={fixedLedger}
-                onSelectDay={date => {
+                onSelectDay={(date, action) => {
                   setLedgerDay(date)
                   if (date) setViewMonth(monthKeyOf(date))
+                  if (action === 'open') openExpenseDialog(null, { date })
                 }}
                 onMoveMonth={step => {
                   setLedgerDay('')
@@ -1133,7 +1135,10 @@ export function App({
               now={effectiveNow}
               onChangeFilter={setPlanFilter}
               onChangeView={setPlanView}
-              onSelectDay={handleSelectDay}
+              onSelectDay={(date, action) => {
+                handleSelectDay(date)
+                if (action === 'open') openPlanDialog(null, date)
+              }}
               onMoveMonth={moveMonth}
               onSelectPlan={(plan) => openPlanDialog(plan)}
             />
@@ -1247,7 +1252,7 @@ export function App({
           onClose={closeDialog}
           onOpen={series => openExpenseDialog(series ? {
             payer: member ?? 'wataru', ...series.rule.entry, id: series.id, date: series.next,
-          } : null, true, series)}
+          } : null, { fromRecurring: true, series })}
         />
       )}
 

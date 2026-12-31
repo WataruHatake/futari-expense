@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
-import { CalendarFooter, MonthCalendar } from '@/components/MonthCalendar'
+import { CalendarFooter, MonthCalendar, type SelectDay } from '@/components/MonthCalendar'
 import { PLAN_WHO, whoById } from '@/lib/constants'
 import { currentMonthKey, dateLabel, todayStr, yen } from '@/lib/format'
 import { JP_HOLIDAYS } from '@/lib/holidays-jp'
@@ -27,7 +27,7 @@ interface PlansPanelProps {
   now?: Date
   onChangeFilter: (filter: PlanFilterId) => void
   onChangeView: (view: PlanViewMode) => void
-  onSelectDay: (date: string) => void
+  onSelectDay: SelectDay
   onMoveMonth: (step: number) => void
   onSelectPlan: (plan: Plan) => void
 }

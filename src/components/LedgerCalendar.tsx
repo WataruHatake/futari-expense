@@ -2,7 +2,7 @@ import { monthLabel, yen } from '@/lib/format'
 import { cashflow, entriesByDate, signedYen, type LedgerItem } from '@/lib/ledger'
 import { IconReceipt, IconSearch } from './Icons'
 import { CashflowSummary } from './LedgerScope'
-import { MonthCalendar } from './MonthCalendar'
+import { MonthCalendar, type SelectDay } from './MonthCalendar'
 import { MonthNavigation } from './MonthNavigation'
 
 export interface CalendarDisplay {
@@ -49,7 +49,7 @@ interface Props {
   today: string
   entries: readonly LedgerItem[]
   display: CalendarDisplay
-  onSelect: (day: string) => void
+  onSelect: SelectDay
   onMoveMonth: (step: number) => void
   onToday: () => void
   onList: () => void
@@ -85,7 +85,9 @@ export function LedgerCalendar({
         <button type="button" className="round-action" aria-label="収支を検索" onClick={onSearch}><IconSearch /></button>
       </header>
       <MonthCalendar variant="ledger" viewMonth={month} today={today} selected={selected}
-        onSelectDay={date => onSelect(date === selected ? '' : date)} onMoveMonth={onMoveMonth} renderWeek={week => ({
+        scrollsOnSelect={!display.pinned || expanded}
+        onSelectDay={(date, action) => onSelect(date === selected && action !== 'open' ? '' : date, action)}
+        onMoveMonth={onMoveMonth} renderWeek={week => ({
           days: week.map(({ date, out }) => {
             if (out) return { summary: 'この月に移動' }
             const items = days.get(date)
