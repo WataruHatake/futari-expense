@@ -37,11 +37,16 @@ export function MonthCalendar({ variant, viewMonth, selected, today, onSelectDay
   const motionRef = useRef<Animation | null>(null)
   const moveMonthRef = useRef(onMoveMonth)
   moveMonthRef.current = onMoveMonth
-  const pendingTap = useRef<{ date: string; timer: number } | null>(null)
+  const pendingTap = useRef<{ date: string; timer: number; select?: () => void } | null>(null)
   const cancelTap = useCallback(() => {
     if (pendingTap.current) window.clearTimeout(pendingTap.current.timer)
     pendingTap.current = null
   }, [])
+  const finishTap = useCallback(() => {
+    const select = pendingTap.current?.select
+    cancelTap()
+    select?.()
+  }, [cancelTap])
 
   // Mobile WebKit may send two ordinary clicks without a dblclick event.
   function tapDay(date: string, out: boolean, detail: number) {
@@ -51,13 +56,9 @@ export function MonthCalendar({ variant, viewMonth, selected, today, onSelectDay
     if (repeated) return onSelectDay(date, 'open')
 
     // Keep the cell under the finger if selecting it would move the calendar.
-    const defer = out || scrollsOnSelect
-    const timer = window.setTimeout(() => {
-      pendingTap.current = null
-      if (defer) onSelectDay(date)
-    }, DOUBLE_TAP_MS)
-    pendingTap.current = { date, timer }
-    if (!defer) onSelectDay(date)
+    const select = out || scrollsOnSelect ? () => onSelectDay(date) : undefined
+    pendingTap.current = { date, timer: window.setTimeout(finishTap, DOUBLE_TAP_MS), select }
+    if (!select) onSelectDay(date)
   }
 
   useEffect(() => cancelTap, [cancelTap, viewMonth, scrollsOnSelect])
@@ -105,7 +106,9 @@ export function MonthCalendar({ variant, viewMonth, selected, today, onSelectDay
     }
 
     const onDocPointerDown = (event: PointerEvent) => {
-      if (!grid.contains(event.target as Node) || !event.isPrimary) cancelTap()
+      // A rapid tap on + still needs the date from the previous single tap.
+      if (!event.isPrimary) cancelTap()
+      else if (!grid.contains(event.target as Node)) finishTap()
       if (!start || event.pointerType !== 'touch' || event.isPrimary) return
       start = null
       suppressClick = true
@@ -154,7 +157,7 @@ export function MonthCalendar({ variant, viewMonth, selected, today, onSelectDay
     }
 
     document.addEventListener('pointerdown', onDocPointerDown, true)
-    document.addEventListener('keydown', cancelTap, true)
+    document.addEventListener('keydown', finishTap, true)
     grid.addEventListener('pointerdown', onPointerDown)
     grid.addEventListener('pointermove', onPointerMove)
     grid.addEventListener('pointercancel', onPointerCancel)
@@ -163,14 +166,14 @@ export function MonthCalendar({ variant, viewMonth, selected, today, onSelectDay
 
     return () => {
       document.removeEventListener('pointerdown', onDocPointerDown, true)
-      document.removeEventListener('keydown', cancelTap, true)
+      document.removeEventListener('keydown', finishTap, true)
       grid.removeEventListener('pointerdown', onPointerDown)
       grid.removeEventListener('pointermove', onPointerMove)
       grid.removeEventListener('pointercancel', onPointerCancel)
       grid.removeEventListener('pointerup', onPointerUp)
       grid.removeEventListener('click', onClickCapture, true)
     }
-  }, [cancelTap])
+  }, [cancelTap, finishTap])
 
   const cells = buildCalendarCells(viewMonth)
   const weeks: CalendarCell[][] = []

@@ -74,6 +74,17 @@ describe('カレンダーの日付を2回タップ', () => {
     expect(day('2026-12-25')).not.toHaveTextContent('1,234円')
   })
 
+  it('拡大表示で日付を押した直後に＋を押してもその日に追加できる', async () => {
+    const app = await startTestApp()
+    openLedger()
+    fireEvent.click(screen.getByLabelText('カレンダーを拡大'))
+    tap('2026-12-07')
+    const add = app.byId('fab')!
+    fireEvent(add, Object.assign(new Event('pointerdown', { bubbles: true }), { isPrimary: true, pointerType: 'touch' }))
+    fireEvent.click(add, { detail: 1 })
+    expect(app.byId('f-date')).toHaveValue('2026-12-07')
+  })
+
   it('月外の日付は2タップ目までマスを動かさず、年をまたいだ正しい日付を開く', async () => {
     const app = await startTestApp()
     app.selectTab('予定')
