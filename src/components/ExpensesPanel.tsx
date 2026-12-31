@@ -34,7 +34,7 @@ interface ExpensesPanelProps {
   onOpenRecurring: () => void
 }
 
-function EntryRow({ entry, categories, personal, onSelectExpense, statement }: {
+export function EntryRow({ entry, categories, personal, onSelectExpense, statement }: {
   statement: boolean
   entry: LedgerItem
 } & Pick<ExpensesPanelProps, 'categories' | 'personal' | 'onSelectExpense'>) {

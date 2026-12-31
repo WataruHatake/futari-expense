@@ -32,7 +32,7 @@ interface PlansPanelProps {
   onSelectPlan: (plan: Plan) => void
 }
 
-function PlanRow({ plan, viewMonth, onSelect }: { plan: Plan; viewMonth: string; onSelect: (p: Plan) => void }) {
+export function PlanRow({ plan, viewMonth, onSelect }: { plan: Plan; viewMonth: string; onSelect: (p: Plan) => void }) {
   const who = whoById(plan.who)
   const end = planEndDate(plan)
   const info: string[] = []
