@@ -11,6 +11,19 @@ const openLedger = () => fireEvent.click(screen.getByRole('button', { name: 'カ
 afterEach(() => vi.useRealTimers())
 
 describe('カレンダーの日付を2回タップ', () => {
+  it('iPhoneで2回分のクリックが1回にまとまっても予定と収支を開ける', async () => {
+    const app = await startTestApp()
+    const date = '2026-12-08'
+    openLedger()
+    fireEvent.click(day(date), { detail: 2 })
+    expect(app.byId('f-date')).toHaveValue(date)
+    fireEvent.click(app.byId('f-cancel')!)
+    app.selectTab('予定')
+    fireEvent.click(day(date), { detail: 2 })
+    expect(app.byId('p-date')).toHaveValue(date)
+    expect(app.mock.writes).toHaveLength(0)
+  })
+
   it('予定名と日付が同じマスなら新規入力を開き、元の予定を変更しない', async () => {
     const app = await startTestApp({
       records: { plans: { dinner: { date: '2026-12-19', title: '食事会', who: 'both' } } },
@@ -106,7 +119,7 @@ describe('カレンダーの日付を2回タップ', () => {
     const app = await startTestApp()
     app.selectTab('予定')
     tap('2026-12-06')
-    tap('2026-12-07')
+    fireEvent.click(day('2026-12-07'), { detail: 2 })
     expect(app.byId('p-date')).toBeNull()
     const cell = day('2026-12-07')
     for (const type of ['pointerdown', 'pointercancel']) {

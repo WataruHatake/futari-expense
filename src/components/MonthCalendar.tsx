@@ -48,9 +48,10 @@ export function MonthCalendar({ variant, viewMonth, selected, today, onSelectDay
     select?.()
   }, [cancelTap])
 
-  // Mobile WebKit may send two ordinary clicks without a dblclick event.
+  // Touch can produce two clicks with detail=1, or just one with detail=2
+  // in WKWebView. Use the actual cell when both clicks are available.
   function tapDay(date: string, out: boolean, detail: number) {
-    const repeated = pendingTap.current?.date === date
+    const repeated = pendingTap.current ? pendingTap.current.date === date : detail === 2
     cancelTap()
     if (detail === 0) return onSelectDay(date) // Keyboard / assistive activation
     if (repeated) return onSelectDay(date, 'open')
