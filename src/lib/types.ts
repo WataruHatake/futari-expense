@@ -124,6 +124,8 @@ export interface CategoryRecord {
 export interface ExpenseCategory extends CategoryRecord {
   id: string
   color: string
+  // Historical IDs and names, scoped to the ledger that owns the category.
+  aliases?: Readonly<Record<string, string>>
 }
 
 export type PersonalInput = Pick<ExpenseWriteInput, 'date' | 'title' | 'memo' | 'amount' | 'category'> & { kind: EntryKind }

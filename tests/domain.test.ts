@@ -158,7 +158,7 @@ it('標準カテゴリの絵文字変更や独自カテゴリの削除後も、J
     custom_1: { name: '習い事', emoji: '🎹', archived: true },
     custom_2: { name: ' ', emoji: '🚴' },
   })
-  expect(categories[0]).toMatchObject({ name: '食事', emoji: '🍕' })
+  expect(categories[0]).toMatchObject({ id: 'dining', name: '外食費', emoji: '🍕' })
   expect(categories.some(c => c.id === 'custom_2')).toBe(false)
   const data = buildAnalysisExport({
     categories, mode: 'firebase', plans: [], budgetPolicies: [],

@@ -5,7 +5,7 @@ import { amountInYen, yen } from '@/lib/format'
 import { cashflow, signedYen, type LedgerItem } from '@/lib/ledger'
 import { PRIVATE_UNAVAILABLE } from '@/lib/personal-backend'
 import type { LedgerScope, PersonId, PersonalBackend, PersonalData } from '@/lib/types'
-import { IconLock, IconPair } from './Icons'
+import { IconPair, IconPerson } from './Icons'
 
 interface State {
   backend: PersonalBackend
@@ -44,7 +44,7 @@ export function LedgerSwitch({ scope, onChange, label = '家計簿の切り替�
         <IconPair />ふたり
       </button>
       <button type="button" disabled={disabled} aria-pressed={scope === 'personal'} onClick={() => onChange('personal')}>
-        <IconLock />個人
+        <IconPerson />個人
       </button>
     </div>
   )
@@ -69,7 +69,7 @@ export function PersonalSetup({ data, failed, retry, onSave, onCancel }: {
   }
   return (
     <section className="card personal-setup">
-      <span className="private-mark"><IconLock /></span>
+      <span className="private-mark"><IconPerson /></span>
       {failed ? (
         <>
           <h2 className="app-h2">個人の家計簿を開けません</h2>
@@ -125,7 +125,7 @@ export function PersonalSummary({ entries, member, onChange }: {
     <section className="budget-card personal-summary" aria-label="個人の月間収支">
       <div className="personal-heading">
         <h2>自分の収支</h2>
-        <button type="button" onClick={onChange} aria-label="自分の名前を変更"><IconLock />{payerName(member)}・変更</button>
+        <button type="button" onClick={onChange} aria-label="自分の名前を変更"><IconPerson />{payerName(member)}・変更</button>
       </div>
       <b id="personal-balance" className={'balance' + (balance < 0 ? ' negative' : '')}>{signedYen(balance)}</b>
       <div className="budget-totals">

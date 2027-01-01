@@ -348,7 +348,7 @@ describe('収支カレンダーとおごり', () => {
     expect(document.querySelector('[data-expense] [data-icon="pet"]')).toBeInTheDocument()
     tap('#fab')
     tap('.more-categories')
-    for (const name of ['ゲーム', 'ホテル', '食費', '外食費', 'スタバ', 'カフェ', '衣服', '日用品', '車', '勉強', 'ジム', '旅行']) {
+    for (const name of ['ゲーム', 'ホテル', '食費', '外食費', 'スタバ', 'カフェ', '衣服', '日用品', '車', '勉強', '筋トレ', '旅行']) {
       const button = within(app.byId('f-cats')!).getByText(name)
       expect(button.querySelector('svg')).toHaveAttribute('stroke', 'currentColor')
     }

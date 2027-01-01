@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 
-import { categoryNameKey, inputCategories, type SaveCategory } from '@/lib/categories'
-import { CATEGORIES } from '@/lib/constants'
+import { categoryNameKey, inputCategories, isCustomCategory, mergedExpense, type SaveCategory } from '@/lib/categories'
+import { CATEGORIES, CATEGORY_ICONS } from '@/lib/constants'
 import { uid } from '@/lib/format'
 import type { CategoryRecord, EntryKind, ExpenseCategory } from '@/lib/types'
 import { CategoryIcon, IconChevronRight, IconPlus } from './Icons'
@@ -14,11 +14,11 @@ export interface CategoryProps {
 const defaultIcon = (kind: EntryKind) => kind === 'income' ? 'salary' : 'other'
 
 function IconPicker({ kind, icon, onSelect }: { kind: EntryKind; icon: string; onSelect: (icon: string) => void }) {
-  const selected = CATEGORIES.find(c => c.id === icon)
+  const selected = CATEGORY_ICONS.find(c => c.id === icon)
   const income = kind === 'income'
   const grid = (type: EntryKind) => (
     <div className="icon-choices">
-      {CATEGORIES.filter(c => (c.kind ?? 'expense') === type).map(choice => (
+      {CATEGORY_ICONS.filter(c => (c.kind ?? 'expense') === type).map(choice => (
         <button type="button" key={choice.id} aria-label={choice.name + 'のアイコン'}
           aria-pressed={icon === choice.id} onClick={() => onSelect(choice.id)}>
           <span style={{ color: choice.color }}><CategoryIcon id={choice.id} /></span>
@@ -100,6 +100,13 @@ export function CategoryManager({ categories, onSaveCategory, onAdded, onReturn,
       return setError('カテゴリ名を入力してください。')
     }
     if (current) return void save(current.id, { icon })
+    const merged = kind === 'expense' && mergedExpense(clean)
+    if (merged && categoryNameKey(clean) !== categoryNameKey(merged.name)) {
+      nameField.current?.focus()
+      const archived = categories.find(c => c.id === merged.id)?.archived
+      return setError(`「${clean}」は「${merged.name}」にまとめました。` +
+        (archived ? '「削除したカテゴリ」から復元できます。' : `「${merged.name}」をお使いください。`))
+    }
     const same = categories.find(c => (c.kind ?? 'expense') === kind && categoryNameKey(c.name) === categoryNameKey(clean))
     if (same) {
       nameField.current?.focus()
@@ -114,7 +121,7 @@ export function CategoryManager({ categories, onSaveCategory, onAdded, onReturn,
       <span className="category-icon" style={{ color: c.color }}><CategoryIcon id={c.id} icon={c.icon} /></span>
       <span>
         {c.name}{!entryKind && c.kind === 'income' && <small>　収入</small>}
-        {duplicates.includes(c) && !c.id.startsWith('custom_') && <small>（標準）</small>}
+        {duplicates.includes(c) && !isCustomCategory(c.id) && <small>（標準）</small>}
       </span>
       <IconChevronRight />
     </button>

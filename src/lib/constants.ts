@@ -5,7 +5,7 @@ const shade = (base: string, accent: string) =>
   'color-mix(in srgb, var(--cat-' + base + ') 65%, var(--cat-' + accent + '))'
 
 export const CATEGORIES: readonly ExpenseCategory[] = [
-  { id: 'food', name: '食事', color: 'var(--cat-food)' },
+  { id: 'dining', name: '外食費', color: shade('gift', 'cafe'), aliases: { food: '食事' } },
   { id: 'cafe', name: 'カフェ', color: 'var(--cat-cafe)' },
   { id: 'transport', name: '交通', color: 'var(--cat-transport)' },
   { id: 'play', name: '遊び', color: 'var(--cat-play)' },
@@ -14,7 +14,6 @@ export const CATEGORIES: readonly ExpenseCategory[] = [
   { id: 'gift', name: 'プレゼント', color: 'var(--cat-gift)' },
   { id: 'other', name: 'その他', color: 'var(--cat-other)' },
   { id: 'groceries', name: '食費', color: shade('food', 'travel') },
-  { id: 'dining', name: '外食費', color: shade('gift', 'cafe') },
   { id: 'starbucks', name: 'スタバ', color: shade('food', 'cafe') },
   { id: 'daily', name: '日用品', color: shade('travel', 'transport') },
   { id: 'clothing', name: '衣服', color: shade('shopping', 'gift') },
@@ -22,7 +21,7 @@ export const CATEGORIES: readonly ExpenseCategory[] = [
   { id: 'game', name: 'ゲーム', color: shade('transport', 'play') },
   { id: 'hotel', name: 'ホテル', color: shade('play', 'cafe') },
   { id: 'study', name: '勉強', color: shade('transport', 'other') },
-  { id: 'gym', name: 'ジム', color: shade('shopping', 'play') },
+  { id: 'gym', name: '筋トレ', color: shade('shopping', 'play'), aliases: { gym: 'ジム', protein: 'プロテイン' } },
   { id: 'rent', name: '家賃', color: shade('transport', 'travel') },
   { id: 'utilities', name: '水道光熱', color: shade('cafe', 'food') },
   { id: 'phone', name: '通信費', color: shade('transport', 'food') },
@@ -52,6 +51,11 @@ export const CATEGORIES: readonly ExpenseCategory[] = [
   { id: 'adRevenue', name: '広告収入', color: shade('play', 'shopping'), kind: 'income' },
   { id: 'videoRevenue', name: '動画収益', color: shade('shopping', 'gift'), kind: 'income' },
   { id: 'rentalIncome', name: '家賃収入', color: shade('other', 'transport'), kind: 'income' },
+]
+
+// The old fork and knife drawing is still available to custom categories.
+export const CATEGORY_ICONS: readonly ExpenseCategory[] = [
+  ...CATEGORIES, { id: 'food', name: 'フォークとナイフ', color: 'var(--cat-food)' },
 ]
 
 export const PAYERS: readonly { id: PayerId; name: string }[] = [
@@ -92,7 +96,8 @@ export const PALETTE_IDS = Object.keys(PALETTES) as PaletteId[]
 export const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'] as const
 
 export function catById(id: string, categories: readonly ExpenseCategory[] = CATEGORIES): ExpenseCategory {
-  return categories.find((c) => c.id === id) ?? CATEGORIES.find(c => c.id === 'other')!
+  return categories.find(c => c.id === id || (c.aliases && Object.hasOwn(c.aliases, id)))
+    ?? CATEGORIES.find(c => c.id === 'other')!
 }
 
 export function payerName(id: string): string {
