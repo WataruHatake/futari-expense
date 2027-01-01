@@ -1,3 +1,4 @@
+import { isCustomCategory } from './categories'
 import { monthKeyOf, yen } from './format'
 import { burdenOf, isExpense } from './money'
 import type { Expense, ExpenseCategory, ExpenseWriteInput, PersonalEntry, PersonalInput, PersonId, RawExpense, SharedLabel } from './types'
@@ -41,7 +42,7 @@ export function personalLedger(
     items.push({
       ...entry,
       id: 'shared:' + entry.id,
-      category: own?.category ?? (entry.category.startsWith('custom_') ? 'shared:' + entry.category : entry.category),
+      category: own?.category ?? (isCustomCategory(entry.category) ? 'shared:' + entry.category : entry.category),
       title: own?.title ?? entry.title,
       amount,
       sharedTotal: entry.amount,
@@ -51,7 +52,16 @@ export function personalLedger(
 }
 
 export function personalDisplayCategories(own: readonly ExpenseCategory[], shared: readonly ExpenseCategory[]) {
-  return [...own, ...shared.filter(c => c.id.startsWith('custom_')).map(c => ({ ...c, id: 'shared:' + c.id }))]
+  // Project shared aliases in their own namespace. The same ID can mean something else privately.
+  const local = own.map(c => {
+    if (!c.aliases) return c
+    const aliases = { ...c.aliases }
+    for (const [id, name] of Object.entries(shared.find(s => s.id === c.id)?.aliases ?? {})) {
+      if (isCustomCategory(id)) aliases['shared:' + id] = name
+    }
+    return { ...c, aliases }
+  })
+  return [...local, ...shared.filter(c => isCustomCategory(c.id)).map(c => ({ ...c, id: 'shared:' + c.id }))]
 }
 
 export function cashflow(entries: readonly Pick<Expense, 'kind' | 'amount'>[]) {

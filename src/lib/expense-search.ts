@@ -52,10 +52,11 @@ export function filterExpenses(
     if (filters.payer && expense.payer !== filters.payer) return false
     if (!terms.length && !filters.category) return true
     const category = catById(expense.category, categories)
-    if (filters.category && category.id !== filters.category) return false
+    if (filters.category && category.id !== filters.category &&
+        !(category.aliases && Object.hasOwn(category.aliases, filters.category))) return false
     if (!terms.length) return true
     const text = normalize([
-      expense.title, expense.memo, category.name, category.emoji, payerName(expense.payer),
+      expense.title, expense.memo, category.name, category.aliases?.[expense.category], category.emoji, payerName(expense.payer),
       expense.kind === 'income' ? '収入' : '支出',
       expense.excludeFromRatio && expense.kind !== 'income' ? 'おごり 奢り' : '',
     ].join(' '))

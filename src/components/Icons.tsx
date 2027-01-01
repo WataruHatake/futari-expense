@@ -15,11 +15,11 @@ export function IconSearch() {
   )
 }
 
-export function IconLock() {
+export function IconPerson() {
   return (
-    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round">
-      <rect x="4.5" y="10" width="15" height="11" rx="3" />
-      <path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14v3" strokeLinecap="round" />
+    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+      <circle cx="12" cy="7.5" r="3.75" />
+      <path d="M4.5 20v-1a7.5 5 0 0 1 15 0v1" />
     </svg>
   )
 }

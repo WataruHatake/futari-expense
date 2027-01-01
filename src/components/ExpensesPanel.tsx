@@ -10,7 +10,7 @@ import type { ExpenseCategory, PayerId } from '@/lib/types'
 
 import { CategoryIcon, IconCalendar, IconChevronRight, IconReceipt, IconRepeat, IconSearch } from './Icons'
 import { LedgerCalendar, type CalendarDisplay } from './LedgerCalendar'
-import { CalendarFooter } from './MonthCalendar'
+import { CalendarFooter, type SelectDay } from './MonthCalendar'
 import { CashflowSummary } from './LedgerScope'
 
 interface ExpensesPanelProps {
@@ -28,13 +28,13 @@ interface ExpensesPanelProps {
   filters: ExpenseFilters | null
   fromAnalysis: boolean
   onChangeFilters: (filters: ExpenseFilters | null) => void
-  onSelectDay: (day: string) => void
+  onSelectDay: SelectDay
   onChangeCalendar: (value: boolean) => void
   onSelectExpense: (expense: LedgerItem) => void
   onOpenRecurring: () => void
 }
 
-function EntryRow({ entry, categories, personal, onSelectExpense, statement }: {
+export function EntryRow({ entry, categories, personal, onSelectExpense, statement }: {
   statement: boolean
   entry: LedgerItem
 } & Pick<ExpensesPanelProps, 'categories' | 'personal' | 'onSelectExpense'>) {

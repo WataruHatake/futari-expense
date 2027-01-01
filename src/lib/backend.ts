@@ -79,7 +79,7 @@ export function sampleData(now: Date = new Date()): RawAppData {
       {
         id: uid(),
         date: d(-1, 9),
-        category: 'food',
+        category: 'dining',
         amount: 12800,
         payer: 'split',
         memo: '外食（イタリアン）',
@@ -90,7 +90,7 @@ export function sampleData(now: Date = new Date()): RawAppData {
       },
       { id: uid(), date: d(-1, 15), category: 'shopping', amount: 8980, payer: 'yuna', memo: '日用品まとめ買い', ts: ts() },
       { id: uid(), date: d(-1, 21), category: 'travel', amount: 32400, payer: 'wataru', memo: '日帰り旅行', ts: ts() },
-      { id: uid(), date: d(-1, 25), category: 'food', amount: 7430, payer: 'yuna', memo: 'スーパー買い出し', ts: ts() },
+      { id: uid(), date: d(-1, 25), category: 'groceries', amount: 7430, payer: 'yuna', memo: 'スーパー買い出し', ts: ts() },
     ],
     plans: [
       { id: uid(), date: rel(2), title: '映画を観に行く', who: 'both', time: '14:00', memo: '' },

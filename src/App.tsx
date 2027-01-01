@@ -2,8 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 
 import { AnalysisPanel, type AnalysisView } from '@/components/AnalysisPanel'
 import { BudgetCard } from '@/components/BudgetCard'
+import { DayRecordPicker } from '@/components/DayRecordPicker'
 import { ExpenseDialog } from '@/components/ExpenseDialog'
-import { ExpensesPanel } from '@/components/ExpensesPanel'
+import { EntryRow, ExpensesPanel } from '@/components/ExpensesPanel'
 import {
   IconCalendar,
   IconChart,
@@ -18,7 +19,7 @@ import type { AccountEditor } from '@/components/JointAccountPanel'
 import { CalendarTools, defaultCalendarDisplay } from '@/components/LedgerCalendar'
 import { CashflowSummary, LedgerSwitch, PersonalSetup, PersonalSummary, usePersonalLedger } from '@/components/LedgerScope'
 import { PlanDialog } from '@/components/PlanDialog'
-import { PlansPanel } from '@/components/PlansPanel'
+import { PlanRow, PlansPanel } from '@/components/PlansPanel'
 import { RecurringDialog } from '@/components/Recurring'
 import { SettingsPanel, type BudgetDraft } from '@/components/SettingsPanel'
 import { MonthNavigation } from '@/components/MonthNavigation'
@@ -43,6 +44,7 @@ import {
 import { normalizeExpenses, sortExpenses, personalDisplayCategories, personalInput, personalLedger, type LedgerItem } from '@/lib/ledger'
 import { validRatio } from '@/lib/money'
 import { createNoticeLinks } from '@/lib/notice-links'
+import { plansOn } from '@/lib/plans'
 import { firstDue, recurringEntries, type RecurringChange, type Schedule, type Upcoming } from '@/lib/recurring'
 import type { SavingsRange } from '@/lib/savings-window'
 import {
@@ -96,6 +98,7 @@ type EntryDialog = {
 }
 type ActiveDialog =
   | EntryDialog
+  | { kind: 'pickDay'; sessionId: number; date: string; target: LedgerScope | 'plans' }
   | { kind: 'account'; sessionId: number; scope: 'shared'; editor: AccountEditor }
   | { kind: 'recurring'; sessionId: number; scope: LedgerScope }
   | { kind: 'plan'; sessionId: number; existing: Plan | null; presetDate: string | null }
@@ -661,8 +664,9 @@ export function App({
     setDialogStatus({ text: '', kind: '' })
   }, [ledgerReady, scope])
 
-  const openExpenseDialog = (entry: LedgerItem | null, fromRecurring = false, series?: Upcoming) => {
+  const openExpenseDialog = (entry: LedgerItem | null, options: { date?: string; fromRecurring?: boolean; series?: Upcoming } = {}) => {
     if (!ledgerReady) return
+    const { date = activeLedgerDay, fromRecurring = false, series } = options
     // The personal view shows just one share. Always edit the original amount, split and category.
     const reflected = entry?.sharedTotal != null
     const existing = reflected ? expenses.find(e => 'shared:' + e.id === entry.id) : entry
@@ -671,7 +675,7 @@ export function App({
     const sessionId = dialogSessionSeqRef.current++
     activeDialogSessionRef.current = sessionId
     setDialog({ kind: 'expense', sessionId, existing, scope: source, destination: source, fromRecurring, series, newRuleId: uid(),
-      presetDate: fromRecurring ? today : !existing && calendar && !expenseFilters ? activeLedgerDay : undefined })
+      presetDate: fromRecurring ? today : !existing && calendar && !expenseFilters ? date : undefined })
     setDialogBusy(false)
     setDialogStatus({ text: '', kind: '' })
   }
@@ -683,6 +687,23 @@ export function App({
     setDialogBusy(false)
     setDialogStatus({ text: '', kind: '' })
   }, [])
+
+  // Keep only the day and calendar in the picker so sync can update its rows while it is open.
+  const entriesOn = (date: string) => ledgerEntries.filter(entry => entry.date === date)
+  function openCalendarDay(date: string, target: LedgerScope | 'plans') {
+    if (target === 'plans') {
+      const matches = plansOn(plans, date, planFilter)
+      if (matches.length <= 1) return openPlanDialog(matches[0] ?? null, date)
+    } else {
+      const matches = entriesOn(date)
+      if (matches.length <= 1) return openExpenseDialog(matches[0] ?? null, { date })
+    }
+    const sessionId = dialogSessionSeqRef.current++
+    activeDialogSessionRef.current = sessionId
+    setDialog({ kind: 'pickDay', sessionId, date, target })
+    setDialogBusy(false)
+    setDialogStatus({ text: '', kind: '' })
+  }
 
   const closeDialog = useCallback(() => {
     activeDialogSessionRef.current = null
@@ -1098,9 +1119,10 @@ export function App({
                 today={todayStr(effectiveNow)}
                 display={calendarDisplay}
                 fixed={fixedLedger}
-                onSelectDay={date => {
+                onSelectDay={(date, action) => {
                   setLedgerDay(date)
                   if (date) setViewMonth(monthKeyOf(date))
+                  if (action === 'open') openCalendarDay(date, scope)
                 }}
                 onMoveMonth={step => {
                   setLedgerDay('')
@@ -1133,7 +1155,10 @@ export function App({
               now={effectiveNow}
               onChangeFilter={setPlanFilter}
               onChangeView={setPlanView}
-              onSelectDay={handleSelectDay}
+              onSelectDay={(date, action) => {
+                handleSelectDay(date)
+                if (action === 'open') openCalendarDay(date, 'plans')
+              }}
               onMoveMonth={moveMonth}
               onSelectPlan={(plan) => openPlanDialog(plan)}
             />
@@ -1238,6 +1263,21 @@ export function App({
         </main>
       )}
 
+      {dialog?.kind === 'pickDay' && dialog.target === 'plans' && tab === 'plans' && (
+        <DayRecordPicker date={dialog.date} title="編集する予定を選択" onClose={closeDialog}>
+          {plansOn(plans, dialog.date, planFilter).map(plan => (
+            <PlanRow key={plan.id} plan={plan} viewMonth={viewMonth} onSelect={openPlanDialog} />
+          ))}
+        </DayRecordPicker>
+      )}
+      {dialog?.kind === 'pickDay' && dialog.target === scope && showingCalendar && (
+        <DayRecordPicker date={dialog.date} title="編集する明細を選択" onClose={closeDialog}>
+          {entriesOn(dialog.date).map(entry => (
+            <EntryRow key={entry.id} entry={entry} categories={ledgerCategories} personal={personal}
+              statement={false} onSelectExpense={openExpenseDialog} />
+          ))}
+        </DayRecordPicker>
+      )}
       {dialog?.kind === 'recurring' && dialog.scope === scope && ledgerReady && ledgerTab && (
         <RecurringDialog
           personal={personal}
@@ -1247,7 +1287,7 @@ export function App({
           onClose={closeDialog}
           onOpen={series => openExpenseDialog(series ? {
             payer: member ?? 'wataru', ...series.rule.entry, id: series.id, date: series.next,
-          } : null, true, series)}
+          } : null, { fromRecurring: true, series })}
         />
       )}
 

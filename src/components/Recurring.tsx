@@ -2,7 +2,7 @@ import { catById } from '@/lib/constants'
 import { dateLabel, yen } from '@/lib/format'
 import { intervals, previewDates, scheduleError, upcoming, type Frequency, type RecurringRules, type Schedule, type Upcoming } from '@/lib/recurring'
 import type { ExpenseCategory } from '@/lib/types'
-import { CategoryIcon, IconChevronRight, IconLock, IconPair, IconPlus, IconRepeat } from './Icons'
+import { CategoryIcon, IconChevronRight, IconPair, IconPerson, IconPlus, IconRepeat } from './Icons'
 import { GlassDialog, GlassDialogContent, GlassDialogTitle } from './liquid-glass/glass-dialog'
 
 export function scheduleFor(frequency: Frequency | '', date: string, end: string, series?: Upcoming): Schedule | undefined {
@@ -93,7 +93,7 @@ export function RecurringDialog({ personal, rules, categories, today, onClose, o
     <GlassDialog open onOpenChange={open => { if (!open) onClose() }}>
       <GlassDialogContent initialFocus="content" tint={0.95} className="entry-dialog">
         <GlassDialogTitle className="ledger-dialog-title">
-          {personal ? <IconLock /> : <IconPair />}{personal ? '個人' : 'ふたり'}の定期収支
+          {personal ? <IconPerson /> : <IconPair />}{personal ? '個人' : 'ふたり'}の定期収支
         </GlassDialogTitle>
         <div className="min-h-0 flex-1 overflow-y-auto px-0.5 py-0.5" id="sheet">
           {items.length ? <>
